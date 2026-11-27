@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON SEAS // Тактический морской симулятор</title>
+  <!-- Firebase v9 Compat SDK (Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg-deep: #070b11;
+      --bg-panel: #0d1520;
+      --bg-panel-alt: #121d2b;
+      --bg-steel: #1a2738;
+      --border-dark: #25364a;
+      --border-bright: #3c5675;
+      --text-main: #d8e2ec;
+      --text-muted: #7f95ad;
+      --accent-gold: #d4a843;
+      --accent-gold-dim: #8a6b24;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-red: #ef4444;
+      --accent-green: #22c55e;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .tactical-bg {
+      background-image:
+        radial-gradient(circle at 50% 20%, rgba(28, 52, 82, 0.28), rgba(7, 11, 17, 0.96)),
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dark);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.55);
+      position: relative;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      background: linear-gradient(180deg, #162232 0%, #0f1824 100%);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 8px 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      background: linear-gradient(180deg, #1d2d42 0%, #131f2e 100%);
+      color: var(--text-main);
+      border: 1px solid var(--border-bright);
+      padding: 7px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: all 0.14s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: linear-gradient(180deg, #273c57 0%, #19293d 100%);
+      border-color: var(--accent-gold);
+      color: #fff;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.btn-gold {
+      background: linear-gradient(180deg, #b88b2e 0%, #7d5c18 100%);
+      border-color: var(--accent-gold);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+
+    button.btn-gold:hover:not(:disabled) {
+      background: linear-gradient(180deg, #d4a843 0%, #967020 100%);
+    }
+
+    button.btn-danger {
+      background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+      border-color: var(--accent-red);
+      color: #fecaca;
+    }
+
+    button.btn-cyan {
+      background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+      border-color: var(--accent-cyan);
+      color: #e0f2fe;
+    }
+
+    button.active {
+      border-color: var(--accent-gold);
+      box-shadow: inset 0 0 10px rgba(212, 168, 67, 0.25);
+      color: var(--accent-gold);
+    }
+
+    input[type="text"], select {
+      font-family: var(--font-mono);
+      background: #080d14;
+      border: 1px solid var(--border-bright);
+      color: var(--text-main);
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .screen {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ================= LOBBY SCREEN ================= */
+    #screen-lobby {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lobby-container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-banner {
+      text-align: center;
+      padding: 22px 20px;
+      border: 1px solid var(--border-bright);
+      background: linear-gradient(180deg, rgba(20, 33, 51, 0.95), rgba(10, 16, 26, 0.98));
+    }
+
+    .title-banner h1 {
+      font-size: 28px;
+      letter-spacing: 0.16em;
+      color: var(--accent-gold);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-banner p {
+      color: var(--text-muted);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 10px;
+      font-size: 11px;
+      border: 1px solid var(--border-bright);
+      background: rgba(8, 13, 20, 0.8);
+      color: var(--accent-cyan);
+    }
+
+    .status-badge.demo {
+      border-color: var(--accent-gold-dim);
+      color: var(--accent-gold);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .lobby-box {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .room-code-display {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-align: center;
+      padding: 12px;
+      background: #060a0f;
+      border: 1px dashed var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    /* ================= PHASE 1: PREP SCREEN ================= */
+    #screen-prep {
+      flex-direction: column;
+    }
+
+    .top-bar {
+      height: 54px;
+      background: #0a111a;
+      border-bottom: 1px solid var(--border-bright);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .resource-strip {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .res-item {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-dark);
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .res-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .res-val {
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .res-val.cyan { color: var(--accent-cyan); }
+    .res-val.green { color: var(--accent-green); }
+
+    .timer-box {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      padding: 4px 12px;
+      border: 1px solid var(--border-bright);
+      background: #060a0f;
+      letter-spacing: 0.08em;
+    }
+
+    .prep-tabs {
+      display: flex;
+      background: #0b121c;
+      border-bottom: 1px solid var(--border-dark);
+      padding: 0 16px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 18px;
+      margin-top: 4px;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-panel);
+      border-color: var(--border-dark);
+      border-top: 2px solid var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .prep-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 12px;
+      padding: 12px 16px;
+      overflow: hidden;
+    }
+
+    .tab-content {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .exercise-log {
+      flex: 1;
+      background: #060a0f;
+      border: 1px solid var(--border-dark);
+      padding: 10px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 180px;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .designer-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr 270px;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .hull-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hull-card {
+      padding: 10px;
+      border: 1px solid var(--border-dark);
+      background: var(--bg-panel-alt);
+      cursor: pointer;
+      transition: 0.14s;
+    }
+
+    .hull-card:hover, .hull-card.active {
+      border-color: var(--accent-gold);
+      background: #18273a;
+    }
+
+    .hull-card h4 {
+      color: var(--accent-gold);
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    .hull-card small {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .slots-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-dark);
+      padding: 8px 12px;
+      gap: 10px;
+    }
+
+    .slot-row label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      width: 115px;
+      flex-shrink: 0;
+    }
+
+    .slot-row select {
+      flex: 1;
+    }
+
+    .stats-table {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+    }
+
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px;
+    }
+
+    .stat-line span:first-child { color: var(--text-muted); }
+    .stat-line span:last-child { font-weight: 700; color: var(--accent-cyan); }
+
+    .dockyard-row {
+      display: grid;
+      grid-template-columns: 1.3fr 140px 1fr 110px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-dark);
+    }
+
+    .progress-wrap {
+      height: 16px;
+      background: #060a0f;
+      border: 1px solid var(--border-bright);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      width: 0%;
+      transition: width 0.15s linear;
+    }
+
+    .progress-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .fleet-sidebar {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .fleet-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ship-chip {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-dark);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    /* ================= PHASE 2: BATTLE SCREEN ================= */
+    #screen-battle {
+      position: relative;
+      overflow: hidden;
+      background: #04080f;
+    }
+
+    #battle-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      pointer-events: auto;
+      background: rgba(10, 16, 26, 0.9);
+      border: 1px solid var(--border-bright);
+      padding: 8px 12px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 680px;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px;
+      background: rgba(10, 16, 26, 0.92);
+      border: 1px solid var(--border-bright);
+      pointer-events: auto;
+    }
+
+    .ship-card-hud {
+      min-width: 158px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-dark);
+      padding: 7px 9px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.12s;
+    }
+
+    .ship-card-hud.selected {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 10px rgba(212, 168, 67, 0.35);
+    }
+
+    .ship-card-hud.dead {
+      opacity: 0.38;
+      border-color: #450a0a;
+      cursor: default;
+    }
+
+    .mini-bar {
+      height: 5px;
+      background: #060a0f;
+      margin-top: 4px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 11, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 460px;
+      padding: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070b11; }
+    ::-webkit-scrollbar-thumb { background: #293b52; }
+  </style>
+</head>
+<body class="tactical-bg">
+
+  <!-- ==================== SCREEN 1: LOBBY ==================== -->
+  <div id="screen-lobby" class="screen active">
+    <div class="lobby-container">
+      <div class="title-banner panel">
+        <h1>IRON SEAS // TASK FORCE</h1>
+        <p>ТАКТИЧЕСКИЙ МОРСКОЙ СИМУЛЯТОР В ДУХЕ HEARTS OF IRON IV</p>
+        <div id="firebase-status" class="status-badge">Проверка соединения Firebase...</div>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="panel lobby-box">
+          <div class="panel-header"><span>Сетевая операция (Лобби)</span></div>
+          <p style="color:var(--text-muted); font-size:12px;">
+            Создайте 4-значный код операции и передайте союзнику/сопернику, либо подключитесь к существующей комнате.
+          </p>
+          <button id="btn-create-room" class="btn-gold">Создать комнату</button>
+          <div id="created-room-wrap" style="display:none; flex-direction:column; gap:8px;">
+            <div class="room-code-display" id="created-room-code">----</div>
+            <div id="lobby-wait-msg" style="color:var(--accent-cyan); font-size:12px; text-align:center;">
+              Ожидание подключения второго адмирала...
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border-dark); padding-top:10px; display:flex; gap:8px;">
+            <input type="text" id="input-room-code" maxlength="4" placeholder="Код (4 цифры)" style="flex:1; text-align:center; letter-spacing:0.2em;" />
+            <button id="btn-join-room">Войти</button>
+          </div>
+        </div>
+
+        <div class="panel lobby-box">
+          <div class="panel-header"><span>Автономный полигон</span></div>
+          <p style="color:var(--text-muted); font-size:12px;">
+            Запустите мгновенное сражение против тактического ИИ без ожидания второго игрока. Полный доступ к учениям, конструктору и верфям.
+          </p>
+          <button id="btn-solo-ai" class="btn-cyan" style="margin-top:auto; padding:12px;">
+            Тест против ИИ (Одиночный режим)
+          </button>
+          <div style="font-size:11px; color:var(--text-muted); border-top:1px solid var(--border-dark); padding-top:8px;">
+            Управление в бою: ЛКМ — выделение рамкой • ПКМ по воде — курс • ПКМ по врагу — фокус огня • Колесо — зум • WASD — камера
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: PREPARATION ==================== -->
+  <div id="screen-prep" class="screen">
+    <div class="top-bar">
+      <div class="resource-strip">
+        <div class="res-item">
+          <span class="res-label">Промышленность (IC):</span>
+          <span class="res-val" id="res-ic">10000</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Морской опыт (XP):</span>
+          <span class="res-val cyan" id="res-xp">150</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Топливо:</span>
+          <span class="res-val green" id="res-fuel">100%</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Верфи:</span>
+          <span class="res-val" id="res-dockyards">10 / 10</span>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="prep-opponent-status" style="font-size:11px; color:var(--text-muted);">Соперник: подготовка</span>
+        <div class="timer-box" id="prep-timer">03:00</div>
+        <button id="btn-ready-battle" class="btn-gold">В бой (Готов)</button>
+      </div>
+    </div>
+
+    <div class="prep-tabs">
+      <button class="tab-btn active" data-tab="exercises">1. Морские учения (XP)</button>
+      <button class="tab-btn" data-tab="designer">2. Конструктор кораблей</button>
+      <button class="tab-btn" data-tab="dockyards">3. Верфи и Производство</button>
+    </div>
+
+    <div class="prep-body">
+      <div class="panel" style="padding:12px; overflow:hidden; display:flex; flex-direction:column;">
+        <!-- TAB 1: EXERCISES -->
+        <div id="tab-exercises" class="tab-content active">
+          <div class="exercise-grid">
+            <div class="panel" style="padding:12px;">
+              <div class="panel-header" style="margin:-12px -12px 10px -12px;"><span>Тактические манёвры</span></div>
+              <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+                Проводите учебные стрельбы и манёвры эскадры. Расход 15% топлива конвертируется в Морской опыт (XP) для установки продвинутых модулей.
+              </p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-run-exercise" class="btn-cyan">Провести морские учения (-15% Топлива → +25 XP)</button>
+                <button id="btn-auto-exercise">Авто-учения: ВЫКЛ</button>
+              </div>
+              <div style="margin-top:10px; font-size:11px; color:var(--text-muted);">
+                Топливо автоматически восстанавливается на +3% в секунду.
+              </div>
+            </div>
+            <div class="panel" style="padding:12px;">
+              <div class="panel-header" style="margin:-12px -12px 10px -12px;"><span>Доктрина эскадры (Справка)</span></div>
+              <ul style="list-style:none; font-size:12px; color:var(--text-muted); display:flex; flex-direction:column; gap:5px;">
+                <li>• <b style="color:var(--accent-cyan)">Экранирование:</b> Эсминцы (DD) и лёгкие крейсеры (CL) перехватывают вражеские торпеды, идущие в линкоры и тяжёлые крейсеры.</li>
+                <li>• <b style="color:var(--accent-gold)">Бронепробитие:</b> Если атака орудий ниже брони цели, входящий урон режется на 70%.</li>
+                <li>• <b style="color:var(--accent-teal)">Дымовая завеса:</b> Способность эсминцев, снижающая точность врага на 60% в радиусе облака.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="panel-header"><span>Журнал учений</span></div>
+          <div id="exercise-log" class="exercise-log"></div>
+        </div>
+
+        <!-- TAB 2: SHIP DESIGNER -->
+        <div id="tab-designer" class="tab-content">
+          <div class="designer-layout">
+            <div class="hull-list" id="hull-selector"></div>
+            <div class="slots-area" id="module-slots"></div>
+            <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div class="panel-header"><span>ТТХ Проекта</span></div>
+                <div class="stats-table" id="designer-stats"></div>
+              </div>
+              <div style="padding:12px; border-top:1px solid var(--border-dark); display:flex; flex-direction:column; gap:8px;">
+                <input type="text" id="input-template-name" placeholder="Название класса..." value="Проект-1" />
+                <div style="font-size:11px; color:var(--text-muted);" id="design-xp-cost">Стоимость XP: 0</div>
+                <button id="btn-save-template" class="btn-gold">Сохранить шаблон</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: DOCKYARDS -->
+        <div id="tab-dockyards" class="tab-content">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:var(--text-muted); font-size:12px;">Распределите 10 свободных верфей на сохранённые шаблоны. Постройка расходует IC и идёт в реальном времени.</span>
+          </div>
+          <div id="dockyards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR: ACTIVE FLEET -->
+      <div class="panel fleet-sidebar">
+        <div class="panel-header">
+          <span>Активная эскадра</span>
+          <span id="fleet-count-badge" style="color:var(--accent-cyan);">0 вымпелов</span>
+        </div>
+        <div id="prep-fleet-list" class="fleet-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: BATTLE ==================== -->
+  <div id="screen-battle" class="screen">
+    <canvas id="battle-canvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-box">
+        <div style="display:flex; gap:16px; align-items:center; font-size:12px;">
+          <div><span style="color:var(--accent-cyan); font-weight:700;">НАШ ФЛОТ:</span> <span id="hud-ally-alive">0</span></div>
+          <div><span style="color:var(--accent-red); font-weight:700;">ПРОТИВНИК:</span> <span id="hud-enemy-alive">0</span></div>
+          <div style="color:var(--text-muted);">Экранирование: <span id="hud-screening" style="color:var(--accent-teal); font-weight:700;">100%</span></div>
+        </div>
+      </div>
+
+      <div class="hud-box hud-controls">
+        <button id="btn-select-all" title="Клавиша A">Вся эскадра (A)</button>
+        <button id="btn-smoke" class="btn-cyan" title="Клавиша S">Дым. завеса (S)</button>
+        <span style="color:var(--text-muted); font-size:11px; margin-left:4px;">Строй:</span>
+        <button class="fmt-btn active" data-fmt="line">Линия</button>
+        <button class="fmt-btn" data-fmt="wedge">Клин</button>
+        <button class="fmt-btn" data-fmt="dispersed">Рассред.</button>
+        <span style="color:var(--text-muted); font-size:11px; margin-left:4px;">Тактика:</span>
+        <button class="tac-btn active" data-tac="keep_range">Дистанция</button>
+        <button class="tac-btn" data-tac="torpedo_run">Сближение</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom" class="hud-bottom"></div>
+  </div>
+
+  <!-- ==================== VICTORY / DEFEAT MODAL ==================== -->
+  <div id="modal-gameover" class="modal-overlay">
+    <div class="panel modal-box">
+      <div class="panel-header"><span id="gameover-title">ИТОГ СРАЖЕНИЯ</span></div>
+      <div id="gameover-desc" style="font-size:13px; color:var(--text-main);"></div>
+      <div id="gameover-stats" style="font-size:12px; color:var(--text-muted); background:#060a0f; padding:10px; border:1px solid var(--border-dark);"></div>
+      <button id="btn-back-lobby" class="btn-gold">Вернуться в штаб</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ FIREBASE REALTIME DATABASE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyABp-bcEdoIfp9mPI5c_pR2tT2owUsghAk",
+      authDomain: "morskoy-boy-58118.firebaseapp.com",
+      databaseURL: "https://morskoy-boy-58118-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "morskoy-boy-58118",
+      storageBucket: "morskoy-boy-58118.firebasestorage.app",
+      messagingSenderId: "745506671020",
+      appId: "1:745506671020:web:e35b6ec9fc475754169209",
+      measurementId: "G-0TVTVJYVKR"
+    };
+
+    // =========================================================================
+    // 2. ДАННЫЕ КОРПУСОВ И МОДУЛЕЙ (HOI4 SHIP DESIGNER)
+    // =========================================================================
+    const HULLS = {
+      DD: {
+        id: 'DD', name: 'Эсминец (DD)', role: 'Охранение / Торпеды', isScreen: true,
+        baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseVis: 18,
+        baseIC: 450, turnRate: 2.3, length: 22, width: 6,
+        slots: ['weapon1', 'weapon2', 'engine', 'equip1']
+      },
+      CL: {
+        id: 'CL', name: 'Лёгкий крейсер (CL)', role: 'Охранение / ПВО / Лёгкие орудия', isScreen: true,
+        baseHP: 950, baseArmor: 16, baseSpeed: 29, baseRange: 480, baseVis: 28,
+        baseIC: 900, turnRate: 1.5, length: 32, width: 9,
+        slots: ['weapon1', 'weapon2', 'weapon3', 'engine', 'armor']
+      },
+      CA: {
+        id: 'CA', name: 'Тяжёлый крейсер (CA)', role: 'Рейдер / Тяжёлые орудия', isScreen: false,
+        baseHP: 1650, baseArmor: 34, baseSpeed: 24, baseRange: 580, baseVis: 38,
+        baseIC: 1450, turnRate: 1.0, length: 40, width: 11,
+        slots: ['weapon1', 'weapon2', 'weapon3', 'engine', 'armor', 'equip1']
+      },
+      BB: {
+        id: 'BB', name: 'Линкор (BB)', role: 'Линейный корабль / Главный калибр', isScreen: false,
+        baseHP: 3400, baseArmor: 68, baseSpeed: 18, baseRange: 720, baseVis: 56,
+        baseIC: 2600, turnRate: 0.55, length: 54, width: 15,
+        slots: ['weapon1', 'weapon2', 'weapon3', 'weapon4', 'engine', 'armor', 'equip1']
+      }
+    };
+
+    const MODULES = {
+      none: { name: '— Пустой слот —', type: 'any', xp: 0, ic: 0 },
+      light_battery: { name: 'Лёгкая батарея ГК', type: 'weapon', xp: 10, ic: 140, lightAtk: 28, reload: 1.4 },
+      heavy_battery: { name: 'Тяжёлая батарея ГК', type: 'weapon', xp: 18, ic: 280, heavyAtk: 56, piercing: 42, reload: 3.4 },
+      torpedo: { name: 'Торпедные аппараты', type: 'weapon', xp: 15, ic: 190, torpAtk: 180, reload: 11.0 },
+      depth_charge: { name: 'Глубинные бомбы', type: 'weapon', xp: 8, ic: 90, lightAtk: 10, screenBonus: 0.25 },
+      engine_1: { name: 'Турбина I', type: 'engine', xp: 8, ic: 120, speed: 5, hp: 40 },
+      engine_2: { name: 'Турбина II (Форсаж)', type: 'engine', xp: 20, ic: 250, speed: 10, hp: 70 },
+      armor_1: { name: 'Бронепояс I', type: 'armor', xp: 12, ic: 180, armor: 14, hp: 220, speed: -2 },
+      armor_2: { name: 'Цитадельная броня II', type: 'armor', xp: 24, ic: 360, armor: 30, hp: 480, speed: -4 },
+      radar: { name: 'Радар / СУО', type: 'equip', xp: 16, ic: 170, range: 110, accuracy: 0.16, vis: 4 }
+    };
+
+    const SLOT_LABELS = {
+      weapon1: 'Орудие I', weapon2: 'Орудие II', weapon3: 'Орудие III', weapon4: 'Орудие IV',
+      engine: 'Силовая установка', armor: 'Бронирование', equip1: 'СУО / Радар'
+    };
+
+    function getAllowedModules(slotKey) {
+      if (slotKey.startsWith('weapon')) return ['none', 'light_battery', 'heavy_battery', 'torpedo', 'depth_charge'];
+      if (slotKey === 'engine') return ['none', 'engine_1', 'engine_2'];
+      if (slotKey === 'armor') return ['none', 'armor_1', 'armor_2'];
+      return ['none', 'radar', 'armor_1'];
+    }
+
+    function computeTemplateStats(hullId, slotsMap, customName) {
+      const h = HULLS[hullId];
+      let hp = h.baseHP, armor = h.baseArmor, speed = h.baseSpeed, range = h.baseRange, vis = h.baseVis;
+      let ic = h.baseIC, xpCost = 0, lightAtk = 0, heavyAtk = 0, torpAtk = 0, piercing = 12, accuracy = 0.62, screenBonus = 0;
+
+      for (const sKey of h.slots) {
+        const modId = slotsMap[sKey] || 'none';
+        const m = MODULES[modId] || MODULES.none;
+        xpCost += m.xp || 0;
+        ic += m.ic || 0;
+        hp += m.hp || 0;
+        armor += m.armor || 0;
+        speed += m.speed || 0;
+        range += m.range || 0;
+        vis += m.vis || 0;
+        lightAtk += m.lightAtk || 0;
+        heavyAtk += m.heavyAtk || 0;
+        torpAtk += m.torpAtk || 0;
+        if (m.piercing) piercing = Math.max(piercing, m.piercing + (hullId === 'BB' ? 35 : hullId === 'CA' ? 12 : 0));
+        if (m.accuracy) accuracy += m.accuracy;
+        if (m.screenBonus) screenBonus += m.screenBonus;
+      }
+
+      return {
+        id: 'tpl_' + Math.random().toString(36).slice(2, 8),
+        name: customName || h.name,
+        hullId,
+        isScreen: h.isScreen,
+        length: h.length,
+        width: h.width,
+        turnRate: h.turnRate,
+        hp: Math.round(hp),
+        armor: Math.round(armor),
+        speed: Math.max(8, Math.round(speed)),
+        range: Math.round(range),
+        vis: Math.round(vis),
+        ic: Math.round(ic),
+        xpCost,
+        lightAtk: Math.round(lightAtk),
+        heavyAtk: Math.round(heavyAtk),
+        torpAtk: Math.round(torpAtk),
+        piercing: Math.round(piercing),
+        accuracy: Math.min(0.95, accuracy),
+        screenBonus,
+        slots: { ...slotsMap }
+      };
+    }
+
+    // =========================================================================
+    // 3. ГЛОБАЛЬНОЕ СОСТОЯНИЕ И СЕТЕВОЙ МЕНЕДЖЕР (FIREBASE + DEMO FALLBACK)
+    // =========================================================================
+    const net = {
+      firebaseReady: false,
+      db: null,
+      mode: 'demo',
+      role: 'host',
+      roomCode: null,
+      listeners: [],
+      lastSyncAt: 0
+    };
+
+    const appState = {
+      phase: 'lobby',
+      ic: 10000,
+      xp: 150,
+      fuel: 100,
+      totalDockyards: 10,
+      prepTimeLeft: 180,
+      autoExercise: false,
+      playerReady: false,
+      opponentReady: false,
+      currentHull: 'DD',
+      currentSlots: { weapon1: 'light_battery', weapon2: 'torpedo', engine: 'engine_1', equip1: 'radar' },
+      templates: [],
+      production: {},
+      fleet: []
+    };
+
+    function initDefaultTemplates() {
+      appState.templates = [
+        computeTemplateStats('DD', { weapon1: 'light_battery', weapon2: 'torpedo', engine: 'engine_1', equip1: 'none' }, 'Эсминец «Гневный»'),
+        computeTemplateStats('CL', { weapon1: 'light_battery', weapon2: 'light_battery', weapon3: 'torpedo', engine: 'engine_1', armor: 'armor_1' }, 'Крейсер «Аврора»'),
+        computeTemplateStats('BB', { weapon1: 'heavy_battery', weapon2: 'heavy_battery', weapon3: 'light_battery', weapon4: 'none', engine: 'engine_1', armor: 'armor_1', equip1: 'radar' }, 'Линкор «Титан»')
+      ];
+      appState.templates.forEach(t => {
+        appState.production[t.id] = { dockyards: 0, progress: 0 };
+      });
+    }
+
+    function initFirebase() {
+      const statusEl = document.getElementById('firebase-status');
+      const isPlaceholder = !firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_') || !firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes('YOUR_');
+
+      if (isPlaceholder || typeof firebase === 'undefined') {
+        net.firebaseReady = false;
+        net.mode = 'demo';
+        statusEl.textContent = 'Локальный демо-режим (ключи Firebase не заданы — работает бот ИИ)';
+        statusEl.classList.add('demo');
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        net.db = firebase.database();
+        net.firebaseReady = true;
+        statusEl.textContent = 'Firebase Realtime DB подключён • Онлайн-режим активен';
+      } catch (err) {
+        console.warn('Firebase init fallback:', err);
+        net.firebaseReady = false;
+        net.mode = 'demo';
+        statusEl.textContent = 'Ошибка Firebase — активирован локальный демо-режим';
+        statusEl.classList.add('demo');
+      }
+    }
+
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      appState.phase = name;
+    }
+
+    // =========================================================================
+    // 4. ЛОББИ И СИНХРОНИЗАЦИЯ КОМНАТ
+    // =========================================================================
+    function generateRoomCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    document.getElementById('btn-solo-ai').addEventListener('click', () => {
+      net.mode = 'demo';
+      net.role = 'host';
+      startPreparationPhase();
+    });
+
+    document.getElementById('btn-create-room').addEventListener('click', async () => {
+      if (!net.firebaseReady) {
+        alert('Ключи Firebase не заданы. Запускается одиночный тест против ИИ.');
+        net.mode = 'demo';
+        net.role = 'host';
+        startPreparationPhase();
+        return;
+      }
+      const code = generateRoomCode();
+      net.mode = 'online';
+      net.role = 'host';
+      net.roomCode = code;
+
+      document.getElementById('created-room-code').textContent = code;
+      document.getElementById('created-room-wrap').style.display = 'flex';
+
+      const roomRef = net.db.ref('rooms/' + code);
+      await roomRef.set({
+        createdAt: Date.now(),
+        status: 'waiting',
+        hostReady: false,
+        guestReady: false
+      });
+
+      roomRef.child('status').on('value', snap => {
+        if (snap.val() === 'prep' && appState.phase === 'lobby') {
+          startPreparationPhase();
+        }
+      });
+    });
+
+    document.getElementById('btn-join-room').addEventListener('click', async () => {
+      const code = document.getElementById('input-room-code').value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        alert('Введите корректный 4-значный код комнаты.');
+        return;
+      }
+      if (!net.firebaseReady) {
+        alert('Firebase не настроен. Используйте кнопку «Тест против ИИ».');
+        return;
+      }
+      const roomRef = net.db.ref('rooms/' + code);
+      const snap = await roomRef.once('value');
+      if (!snap.exists()) {
+        alert('Комната с таким кодом не найдена.');
+        return;
+      }
+      net.mode = 'online';
+      net.role = 'guest';
+      net.roomCode = code;
+      await roomRef.update({ status: 'prep' });
+      startPreparationPhase();
+    });
+
+    // =========================================================================
+    // 5. ФАЗА 1: ПОДГОТОВКА, УЧЕНИЯ, КОНСТРУКТОР, ВЕРФИ
+    // =========================================================================
+    let prepInterval = null;
+
+    function startPreparationPhase() {
+      appState.ic = 10000;
+      appState.xp = 150;
+      appState.fuel = 100;
+      appState.prepTimeLeft = 180;
+      appState.playerReady = false;
+      appState.opponentReady = false;
+      appState.autoExercise = false;
+      appState.fleet = [];
+      initDefaultTemplates();
+
+      showScreen('prep');
+      renderHullSelector();
+      renderDesignerSlots();
+      renderDesignerStats();
+      renderDockyards();
+      renderPrepFleet();
+      updatePrepHUD();
+
+      addExerciseLog('Штаб развёрнут. Выделено 10 000 IC, 150 Морского опыта и 10 верфей.');
+
+      if (net.mode === 'online' && net.db) {
+        const roomRef = net.db.ref('rooms/' + net.roomCode);
+        const oppReadyKey = net.role === 'host' ? 'guestReady' : 'hostReady';
+        roomRef.child(oppReadyKey).on('value', s => {
+          appState.opponentReady = !!s.val();
+          document.getElementById('prep-opponent-status').textContent =
+            appState.opponentReady ? 'Соперник: ГОТОВ К БОЮ' : 'Соперник: подготовка';
+          checkStartBattle();
+        });
+        roomRef.child('status').on('value', s => {
+          if (s.val() === 'battle' && appState.phase === 'prep') {
+            launchBattlePhase();
+          }
+        });
+      }
+
+      clearInterval(prepInterval);
+      prepInterval = setInterval(prepTick, 250);
+    }
+
+    function prepTick() {
+      if (appState.phase !== 'prep') return;
+
+      appState.fuel = Math.min(100, appState.fuel + 0.75);
+      if (appState.autoExercise && appState.fuel >= 15) {
+        runExerciseStep();
+      }
+
+      let fleetChanged = false;
+      for (const tpl of appState.templates) {
+        const prod = appState.production[tpl.id];
+        if (!prod || prod.dockyards <= 0) continue;
+
+        const stepIC = prod.dockyards * (65 / 4);
+        if (appState.ic >= stepIC) {
+          appState.ic -= stepIC;
+          prod.progress += stepIC;
+          if (prod.progress >= tpl.ic) {
+            prod.progress -= tpl.ic;
+            appState.fleet.push(JSON.parse(JSON.stringify(tpl)));
+            fleetChanged = true;
+          }
+        }
+      }
+
+      if (fleetChanged) renderPrepFleet();
+      renderDockyardBars();
+
+      appState._secAcc = (appState._secAcc || 0) + 0.25;
+      if (appState._secAcc >= 1) {
+        appState._secAcc -= 1;
+        appState.prepTimeLeft = Math.max(0, appState.prepTimeLeft - 1);
+        if (appState.prepTimeLeft === 0) {
+          triggerPlayerReady();
+        }
+      }
+
+      updatePrepHUD();
+    }
+
+    function updatePrepHUD() {
+      document.getElementById('res-ic').textContent = Math.floor(appState.ic);
+      document.getElementById('res-xp').textContent = Math.floor(appState.xp);
+      document.getElementById('res-fuel').textContent = Math.floor(appState.fuel) + '%';
+      const usedDocks = Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0);
+      document.getElementById('res-dockyards').textContent = (appState.totalDockyards - usedDocks) + ' / ' + appState.totalDockyards;
+
+      const m = String(Math.floor(appState.prepTimeLeft / 60)).padStart(2, '0');
+      const s = String(appState.prepTimeLeft % 60).padStart(2, '0');
+      document.getElementById('prep-timer').textContent = `${m}:${s}`;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const EXERCISE_EVENTS = [
+      'Отработка противоторпедного зигзага',
+      'Ночные учебные стрельбы главным калибром',
+      'Слаживание ордера ПВО и охранения',
+      'Постановка дымовой завесы на полном ходу',
+      'Калибровка РЛС и систем управления огнём'
+    ];
+
+    function addExerciseLog(msg) {
+      const log = document.getElementById('exercise-log');
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      const t = new Date().toLocaleTimeString('ru-RU', { hour12: false });
+      div.innerHTML = `<span style="color:var(--accent-gold)">[${t}]</span> ${msg}`;
+      log.prepend(div);
+    }
+
+    function runExerciseStep() {
+      if (appState.fuel < 15) return false;
+      appState.fuel -= 15;
+      const gain = 25;
+      appState.xp += gain;
+      const ev = EXERCISE_EVENTS[Math.floor(Math.random() * EXERCISE_EVENTS.length)];
+      addExerciseLog(`${ev}: <b style="color:var(--accent-cyan)">+${gain} XP</b>`);
+      updatePrepHUD();
+      return true;
+    }
+
+    document.getElementById('btn-run-exercise').addEventListener('click', () => {
+      if (!runExerciseStep()) {
+        addExerciseLog('<span style="color:var(--accent-red)">Недостаточно топлива (требуется 15%).</span>');
+      }
+    });
+
+    document.getElementById('btn-auto-exercise').addEventListener('click', (e) => {
+      appState.autoExercise = !appState.autoExercise;
+      e.target.textContent = 'Авто-учения: ' + (appState.autoExercise ? 'ВКЛ' : 'ВЫКЛ');
+      e.target.classList.toggle('active', appState.autoExercise);
+    });
+
+    function renderHullSelector() {
+      const wrap = document.getElementById('hull-selector');
+      wrap.innerHTML = '';
+      Object.values(HULLS).forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'hull-card' + (appState.currentHull === h.id ? ' active' : '');
+        div.innerHTML = `<h4>${h.name}</h4><small>${h.role}</small><br><small>База IC: ${h.baseIC} • Слотов: ${h.slots.length}</small>`;
+        div.onclick = () => {
+          appState.currentHull = h.id;
+          appState.currentSlots = {};
+          h.slots.forEach(s => { appState.currentSlots[s] = 'none'; });
+          renderHullSelector();
+          renderDesignerSlots();
+          renderDesignerStats();
+        };
+        wrap.appendChild(div);
+      });
+    }
+
+    function renderDesignerSlots() {
+      const wrap = document.getElementById('module-slots');
+      const hull = HULLS[appState.currentHull];
+      wrap.innerHTML = '';
+      hull.slots.forEach(slotKey => {
+        const row = document.createElement('div');
+        row.className = 'slot-row';
+        const lbl = document.createElement('label');
+        lbl.textContent = SLOT_LABELS[slotKey] || slotKey;
+        const sel = document.createElement('select');
+        getAllowedModules(slotKey).forEach(modId => {
+          const m = MODULES[modId];
+          const opt = document.createElement('option');
+          opt.value = modId;
+          opt.textContent = modId === 'none' ? m.name : `${m.name} (${m.xp} XP / +${m.ic} IC)`;
+          if ((appState.currentSlots[slotKey] || 'none') === modId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = () => {
+          appState.currentSlots[slotKey] = sel.value;
+          renderDesignerStats();
+        };
+        row.appendChild(lbl);
+        row.appendChild(sel);
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderDesignerStats() {
+      const name = document.getElementById('input-template-name').value.trim() || HULLS[appState.currentHull].name;
+      const st = computeTemplateStats(appState.currentHull, appState.currentSlots, name);
+      const wrap = document.getElementById('designer-stats');
+      wrap.innerHTML = `
+        <div class="stat-line"><span>Боеспособность (HP)</span><span>${st.hp}</span></div>
+        <div class="stat-line"><span>Броня</span><span>${st.armor}</span></div>
+        <div class="stat-line"><span>Скорость</span><span>${st.speed} узл.</span></div>
+        <div class="stat-line"><span>Дальность огня</span><span>${st.range}</span></div>
+        <div class="stat-line"><span>Лёгкая атака</span><span>${st.lightAtk}</span></div>
+        <div class="stat-line"><span>Тяжёлая атака (Проб.)</span><span>${st.heavyAtk} (${st.piercing})</span></div>
+        <div class="stat-line"><span>Торпедная атака</span><span>${st.torpAtk}</span></div>
+        <div class="stat-line"><span>Заметность</span><span>${st.vis}</span></div>
+        <div class="stat-line"><span>Стоимость (IC)</span><span style="color:var(--accent-gold)">${st.ic}</span></div>
+      `;
+      const costEl = document.getElementById('design-xp-cost');
+      costEl.textContent = `Стоимость сохранения: ${st.xpCost} XP`;
+      costEl.style.color = appState.xp >= st.xpCost ? 'var(--accent-cyan)' : 'var(--accent-red)';
+    }
+
+    document.getElementById('btn-save-template').addEventListener('click', () => {
+      const name = document.getElementById('input-template-name').value.trim() || ('Проект-' + (appState.templates.length + 1));
+      const st = computeTemplateStats(appState.currentHull, appState.currentSlots, name);
+      if (appState.xp < st.xpCost) {
+        alert(`Недостаточно Морского опыта! Нужно ${st.xpCost} XP, доступно ${Math.floor(appState.xp)} XP. Проведите учения.`);
+        return;
+      }
+      appState.xp -= st.xpCost;
+      appState.templates.push(st);
+      appState.production[st.id] = { dockyards: 0, progress: 0 };
+      updatePrepHUD();
+      renderDockyards();
+      renderDesignerStats();
+      addExerciseLog(`Утверждён новый проект: <b>${st.name}</b> (-${st.xpCost} XP).`);
+    });
+
+    function renderDockyards() {
+      const wrap = document.getElementById('dockyards-list');
+      wrap.innerHTML = '';
+      appState.templates.forEach(tpl => {
+        const prod = appState.production[tpl.id] || { dockyards: 0, progress: 0 };
+        const row = document.createElement('div');
+        row.className = 'dockyard-row';
+        row.innerHTML = `
+          <div>
+            <b style="color:var(--accent-gold)">${tpl.name}</b>
+            <div style="font-size:11px; color:var(--text-muted);">${HULLS[tpl.hullId].name} • ${tpl.ic} IC • HP ${tpl.hp}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="dock-minus" data-id="${tpl.id}" style="padding:4px 9px;">-</button>
+            <span style="min-width:44px; text-align:center; font-weight:700;">${prod.dockyards} верф.</span>
+            <button class="dock-plus" data-id="${tpl.id}" style="padding:4px 9px;">+</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-fill" id="pfill-${tpl.id}"></div>
+            <div class="progress-text" id="ptext-${tpl.id}">0%</div>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); text-align:right;">
+            В строю: <b style="color:var(--accent-cyan)">${appState.fleet.filter(s => s.name === tpl.name).length}</b>
+          </div>
+        `;
+        wrap.appendChild(row);
+      });
+
+      wrap.querySelectorAll('.dock-plus').forEach(b => b.onclick = () => assignDockyard(b.dataset.id, 1));
+      wrap.querySelectorAll('.dock-minus').forEach(b => b.onclick = () => assignDockyard(b.dataset.id, -1));
+      renderDockyardBars();
+    }
+
+    function assignDockyard(tplId, delta) {
+      const used = Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0);
+      const prod = appState.production[tplId];
+      if (!prod) return;
+      if (delta > 0 && used >= appState.totalDockyards) return;
+      if (delta < 0 && prod.dockyards <= 0) return;
+      prod.dockyards += delta;
+      renderDockyards();
+      updatePrepHUD();
+    }
+
+    function renderDockyardBars() {
+      appState.templates.forEach(tpl => {
+        const prod = appState.production[tpl.id];
+        if (!prod) return;
+        const pct = Math.min(100, Math.round((prod.progress / tpl.ic) * 100));
+        const fill = document.getElementById('pfill-' + tpl.id);
+        const text = document.getElementById('ptext-' + tpl.id);
+        if (fill) fill.style.width = pct + '%';
+        if (text) text.textContent = pct + '%';
+      });
+    }
+
+    function renderPrepFleet() {
+      const wrap = document.getElementById('prep-fleet-list');
+      document.getElementById('fleet-count-badge').textContent = `${appState.fleet.length} вымпелов`;
+      wrap.innerHTML = '';
+      appState.fleet.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'ship-chip';
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between;">
+            <b>${s.name} #${idx + 1}</b>
+            <span style="color:var(--accent-gold)">${s.hullId}</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);">HP: ${s.hp} | Бр: ${s.armor} | Ск: ${s.speed}</div>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    async function triggerPlayerReady() {
+      if (appState.playerReady) return;
+      if (appState.fleet.length === 0) {
+        appState.fleet.push(JSON.parse(JSON.stringify(appState.templates[0])));
+        appState.fleet.push(JSON.parse(JSON.stringify(appState.templates[1])));
+        renderPrepFleet();
+      }
+
+      appState.playerReady = true;
+      const btn = document.getElementById('btn-ready-battle');
+      btn.textContent = 'Ожидание...';
+      btn.disabled = true;
+
+      if (net.mode === 'demo') {
+        appState.opponentReady = true;
+        launchBattlePhase();
+      } else if (net.db) {
+        const roomRef = net.db.ref('rooms/' + net.roomCode);
+        const myKey = net.role === 'host' ? 'host' : 'guest';
+        await roomRef.child('fleets/' + myKey).set(appState.fleet);
+        await roomRef.update({ [myKey + 'Ready']: true });
+        checkStartBattle();
+      }
+    }
+
+    async function checkStartBattle() {
+      if (appState.phase !== 'prep') return;
+      if (appState.playerReady && appState.opponentReady) {
+        if (net.mode === 'online' && net.role === 'host' && net.db) {
+          await net.db.ref('rooms/' + net.roomCode).update({ status: 'battle' });
+        }
+        launchBattlePhase();
+      }
+    }
+
+    document.getElementById('btn-ready-battle').addEventListener('click', triggerPlayerReady);
+
+    // =========================================================================
+    // 6. ФАЗА 2: МОРСКОЕ СРАЖЕНИЕ (HTML5 CANVAS RTS + HOI4 БОЁВКА)
+    // =========================================================================
+    const WORLD_W = 2600;
+    const WORLD_H = 1600;
+
+    const battle = {
+      running: false,
+      ships: [],
+      projectiles: [],
+      torpedoes: [],
+      smokes: [],
+      explosions: [],
+      splashes: [],
+      floatingTexts: [],
+      wakes: [],
+      selectedIds: new Set(),
+      formation: 'line',
+      tactic: 'keep_range',
+      camera: { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 0.72 },
+      keys: {},
+      mouse: { x: 0, y: 0, downL: false, downR: false, dragStart: null, rDragStart: null, isPanning: false },
+      lastTime: 0,
+      aiTimer: 0
+    };
+
+    function buildAIFleet() {
+      const dd = computeTemplateStats('DD', { weapon1: 'light_battery', weapon2: 'torpedo', engine: 'engine_1', equip1: 'radar' }, 'ИИ-Эсминец');
+      const cl = computeTemplateStats('CL', { weapon1: 'light_battery', weapon2: 'light_battery', weapon3: 'torpedo', engine: 'engine_1', armor: 'armor_1' }, 'ИИ-Крейсер');
+      const ca = computeTemplateStats('CA', { weapon1: 'heavy_battery', weapon2: 'light_battery', weapon3: 'torpedo', engine: 'engine_1', armor: 'armor_1', equip1: 'radar' }, 'ИИ-Тяж.Крейсер');
+      const bb = computeTemplateStats('BB', { weapon1: 'heavy_battery', weapon2: 'heavy_battery', weapon3: 'light_battery', weapon4: 'none', engine: 'engine_1', armor: 'armor_1', equip1: 'radar' }, 'ИИ-Линкор');
+      return [dd, dd, dd, cl, cl, ca, bb].map(x => JSON.parse(JSON.stringify(x)));
+    }
+
+    function spawnSquadron(templates, team, startX, startY, angle) {
+      return templates.map((tpl, i) => {
+        const row = Math.floor(i / 4);
+        const col = i % 4;
+        const offsetX = (team === 'ally' || team === 'host' ? -1 : 1) * row * 95;
+        const offsetY = (col - 1.5) * 90;
+        return {
+          id: team + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+          team,
+          name: tpl.name,
+          hullId: tpl.hullId,
+          isScreen: tpl.isScreen,
+          length: tpl.length,
+          width: tpl.width,
+          turnRate: tpl.turnRate,
+          maxHp: tpl.hp,
+          hp: tpl.hp,
+          org: 100,
+          armor: tpl.armor,
+          maxSpeed: tpl.speed * 2.1,
+          speed: 0,
+          range: tpl.range,
+          lightAtk: tpl.lightAtk,
+          heavyAtk: tpl.heavyAtk,
+          torpAtk: tpl.torpAtk,
+          piercing: tpl.piercing,
+          accuracy: tpl.accuracy,
+          screenBonus: tpl.screenBonus || 0,
+          x: startX + offsetX,
+          y: startY + offsetY,
+          vx: 0,
+          vy: 0,
+          angle,
+          targetAngle: angle,
+          wpX: null,
+          wpY: null,
+          focusId: null,
+          gunCd: Math.random() * 1.2,
+          torpCd: tpl.torpAtk > 0 ? 3 + Math.random() * 3 : 999,
+          torpMaxCd: 11,
+          smokeCd: 0,
+          alive: true,
+          wakeTimer: 0
+        };
+      });
+    }
+
+    async function launchBattlePhase() {
+      clearInterval(prepInterval);
+      showScreen('battle');
+
+      let allyTemplates = appState.fleet;
+      let enemyTemplates = [];
+
+      if (net.mode === 'demo') {
+        enemyTemplates = buildAIFleet();
+      } else if (net.db) {
+        const oppKey = net.role === 'host' ? 'guest' : 'host';
+        const snap = await net.db.ref(`rooms/${net.roomCode}/fleets/${oppKey}`).once('value');
+        enemyTemplates = snap.val() || buildAIFleet();
+      }
+
+      battle.ships = [];
+      battle.projectiles = [];
+      battle.torpedoes = [];
+      battle.smokes = [];
+      battle.explosions = [];
+      battle.splashes = [];
+      battle.floatingTexts = [];
+      battle.wakes = [];
+      battle.selectedIds.clear();
+
+      if (net.mode === 'online' && net.role === 'guest') {
+        const hostFleet = enemyTemplates;
+        const guestFleet = allyTemplates;
+        battle.ships = [
+          ...spawnSquadron(hostFleet, 'host', 380, WORLD_H / 2, 0),
+          ...spawnSquadron(guestFleet, 'guest', WORLD_W - 380, WORLD_H / 2, Math.PI)
+        ];
+        battle.camera = { x: WORLD_W - 450, y: WORLD_H / 2, zoom: 0.72 };
+        setupGuestSync();
+      } else {
+        const myTeam = net.mode === 'online' ? 'host' : 'ally';
+        const oppTeam = net.mode === 'online' ? 'guest' : 'enemy';
+        battle.ships = [
+          ...spawnSquadron(allyTemplates, myTeam, 380, WORLD_H / 2, 0),
+          ...spawnSquadron(enemyTemplates, oppTeam, WORLD_W - 380, WORLD_H / 2, Math.PI)
+        ];
+        battle.camera = { x: 520, y: WORLD_H / 2, zoom: 0.72 };
+        if (net.mode === 'online') setupHostSync();
+      }
+
+      battle.running = true;
+      battle.lastTime = performance.now();
+      buildBattleHUD();
+      requestAnimationFrame(battleLoop);
+    }
+
+    function myTeamId() {
+      if (net.mode === 'demo') return 'ally';
+      return net.role;
+    }
+
+    // =========================================================================
+    // 7. FIREBASE REAL-TIME SYNC (25 TICKS/SEC + INTERPOLATION)
+    // =========================================================================
+    function setupHostSync() {
+      const roomRef = net.db.ref('rooms/' + net.roomCode);
+      roomRef.child('guestOrders').on('child_added', snap => {
+        const ord = snap.val();
+        if (!ord) return;
+        applyOrderToShips(ord);
+        snap.ref.remove();
+      });
+    }
+
+    function setupGuestSync() {
+      const roomRef = net.db.ref('rooms/' + net.roomCode);
+      roomRef.child('snapshot').on('value', snap => {
+        const data = snap.val();
+        if (!data) return;
+        if (data.ships) {
+          data.ships.forEach(remote => {
+            const local = battle.ships.find(s => s.id === remote.id);
+            if (local) {
+              local._tx = remote.x;
+              local._ty = remote.y;
+              local._ta = remote.a;
+              local.hp = remote.hp;
+              local.org = remote.org;
+              local.alive = remote.alive;
+              local.torpCd = remote.tc;
+              local.smokeCd = remote.sc;
+            }
+          });
+        }
+        if (data.smokes) battle.smokes = data.smokes;
+        if (data.torps) {
+          battle.torpedoes = data.torps.map(t => ({ ...t, life: 5 }));
+        }
+        if (data.projs) {
+          battle.projectiles = data.projs;
+        }
+      });
+    }
+
+    function pushHostSnapshot(now) {
+      if (net.mode !== 'online' || net.role !== 'host' || !net.db) return;
+      if (now - net.lastSyncAt < 40) return;
+      net.lastSyncAt = now;
+      net.db.ref(`rooms/${net.roomCode}/snapshot`).set({
+        ships: battle.ships.map(s => ({
+          id: s.id, x: Math.round(s.x), y: Math.round(s.y), a: +s.angle.toFixed(2),
+          hp: Math.round(s.hp), org: Math.round(s.org), alive: s.alive,
+          tc: +s.torpCd.toFixed(1), sc: +s.smokeCd.toFixed(1)
+        })),
+        smokes: battle.smokes.map(sm => ({ x: Math.round(sm.x), y: Math.round(sm.y), r: Math.round(sm.r), life: +sm.life.toFixed(1) })),
+        torps: battle.torpedoes.map(t => ({ x: Math.round(t.x), y: Math.round(t.y), angle: +t.angle.toFixed(2), team: t.team })),
+        projs: battle.projectiles.slice(0, 35).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(p.tx), ty: Math.round(p.ty), heavy: p.heavy }))
+      });
+    }
+
+    function sendOrApplyOrder(order) {
+      if (net.mode === 'online' && net.role === 'guest' && net.db) {
+        net.db.ref(`rooms/${net.roomCode}/guestOrders`).push(order);
+      } else {
+        applyOrderToShips(order);
+      }
+    }
+
+    function applyOrderToShips(order) {
+      const ids = order.ids || [];
+      const selected = battle.ships.filter(s => ids.includes(s.id) && s.alive);
+      if (!selected.length) return;
+
+      if (order.type === 'move') {
+        const count = selected.length;
+        selected.forEach((s, i) => {
+          let ox = 0, oy = 0;
+          if (order.formation === 'line') {
+            oy = (i - (count - 1) / 2) * 75;
+          } else if (order.formation === 'wedge') {
+            const row = Math.ceil(i / 2);
+            const side = i % 2 === 0 ? 1 : -1;
+            ox = -row * 55;
+            oy = i === 0 ? 0 : side * row * 60;
+          } else if (order.formation === 'dispersed') {
+            ox = ((i % 3) - 1) * 110;
+            oy = (Math.floor(i / 3) - 0.5) * 110;
+          }
+          s.wpX = Math.max(40, Math.min(WORLD_W - 40, order.x + ox));
+          s.wpY = Math.max(40, Math.min(WORLD_H - 40, order.y + oy));
+          s.focusId = null;
+        });
+      } else if (order.type === 'focus') {
+        selected.forEach(s => { s.focusId = order.targetId; });
+      } else if (order.type === 'smoke') {
+        selected.forEach(s => {
+          if (s.hullId === 'DD' && s.smokeCd <= 0) {
+            s.smokeCd = 22;
+            battle.smokes.push({ x: s.x, y: s.y, r: 105, life: 11, team: s.team });
+            addFloatingText(s.x, s.y - 22, 'ДЫМ!', '#2dd4bf');
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. МЕХАНИКА БОЯ, ЭКРАНИРОВАНИЕ, БРОНЯ, ТОРПЕДЫ И ИИ
+    // =========================================================================
+    function getScreeningEfficiency(team) {
+      const alive = battle.ships.filter(s => s.team === team && s.alive);
+      const screens = alive.filter(s => s.isScreen).reduce((sum, s) => sum + 1 + s.screenBonus, 0);
+      const capitals = alive.filter(s => !s.isScreen).length;
+      if (capitals === 0) return 1;
+      return Math.min(1, screens / (capitals * 2.5));
+    }
+
+    function isPointInSmoke(x, y) {
+      return battle.smokes.some(sm => Math.hypot(sm.x - x, sm.y - y) <= sm.r);
+    }
+
+    function addFloatingText(x, y, text, color) {
+      battle.floatingTexts.push({ x, y, text, color, life: 1.3 });
+    }
+
+    function updateBattleSimulation(dt, now) {
+      if (net.mode === 'online' && net.role === 'guest') {
+        battle.ships.forEach(s => {
+          if (s._tx !== undefined) {
+            s.x += (s._tx - s.x) * Math.min(1, dt * 12);
+            s.y += (s._ty - s.y) * Math.min(1, dt * 12);
+            let diff = s._ta - s.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            s.angle += diff * Math.min(1, dt * 12);
+          }
+        });
+        checkBattleOutcome();
+        return;
+      }
+
+      if (net.mode === 'demo') {
+        battle.aiTimer -= dt;
+        if (battle.aiTimer <= 0) {
+          battle.aiTimer = 1.8;
+          runEnemyAI();
+        }
+      }
+
+      for (const s of battle.ships) {
+        if (!s.alive) continue;
+        s.gunCd = Math.max(0, s.gunCd - dt);
+        s.torpCd = Math.max(0, s.torpCd - dt);
+        s.smokeCd = Math.max(0, s.smokeCd - dt);
+
+        const enemies = battle.ships.filter(e => e.team !== s.team && e.alive);
+        let target = enemies.find(e => e.id === s.focusId);
+        if (!target && enemies.length > 0) {
+          enemies.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
+          target = enemies[0];
+        }
+
+        let goalX = s.wpX, goalY = s.wpY;
+        if (goalX === null && target) {
+          const dist = Math.hypot(target.x - s.x, target.y - s.y);
+          const desired = (s.team === myTeamId() && battle.tactic === 'torpedo_run') || (s.torpAtk > 0 && s.hullId === 'DD')
+            ? 240 : s.range * 0.82;
+          if (dist > desired + 40) {
+            goalX = target.x; goalY = target.y;
+          } else if (dist < desired - 60) {
+            const ang = Math.atan2(s.y - target.y, s.x - target.x);
+            goalX = s.x + Math.cos(ang) * 160;
+            goalY = s.y + Math.sin(ang) * 160;
+          }
+        }
+
+        if (goalX !== null && goalY !== null) {
+          const dx = goalX - s.x, dy = goalY - s.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 22 && s.wpX !== null) {
+            s.wpX = null; s.wpY = null;
+          } else if (dist >= 22) {
+            const desiredAngle = Math.atan2(dy, dx);
+            let diff = desiredAngle - s.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const maxTurn = s.turnRate * dt;
+            s.angle += Math.max(-maxTurn, Math.min(maxTurn, diff));
+            s.speed = Math.min(s.maxSpeed, s.speed + s.maxSpeed * 0.65 * dt);
+          }
+        } else {
+          s.speed = Math.max(0, s.speed - s.maxSpeed * 0.4 * dt);
+        }
+
+        s.vx = Math.cos(s.angle) * s.speed;
+        s.vy = Math.sin(s.angle) * s.speed;
+        s.x = Math.max(30, Math.min(WORLD_W - 30, s.x + s.vx * dt));
+        s.y = Math.max(30, Math.min(WORLD_H - 30, s.y + s.vy * dt));
+
+        s.wakeTimer -= dt;
+        if (s.speed > 12 && s.wakeTimer <= 0) {
+          s.wakeTimer = 0.14;
+          battle.wakes.push({ x: s.x - Math.cos(s.angle) * (s.length * 0.5), y: s.y - Math.sin(s.angle) * (s.length * 0.5), r: s.width * 0.45, life: 2.2 });
+        }
+
+        if (target && s.gunCd <= 0) {
+          const dist = Math.hypot(target.x - s.x, target.y - s.y);
+          if (dist <= s.range) {
+            const isHeavy = s.heavyAtk >= s.lightAtk;
+            s.gunCd = isHeavy ? 2.6 : 1.3;
+            const dmg = isHeavy ? s.heavyAtk : s.lightAtk;
+            if (dmg > 0) {
+              const spread = (1 - s.accuracy) * 70 + (isPointInSmoke(target.x, target.y) ? 65 : 0);
+              const aimX = target.x + (Math.random() - 0.5) * spread;
+              const aimY = target.y + (Math.random() - 0.5) * spread;
+              const ang = Math.atan2(aimY - s.y, aimX - s.x);
+              const spd = isHeavy ? 520 : 620;
+              battle.projectiles.push({
+                x: s.x, y: s.y,
+                vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                tx: aimX, ty: aimY,
+                team: s.team, dmg, piercing: s.piercing, heavy: isHeavy,
+                life: dist / spd + 0.05
+              });
+            }
+          }
+        }
+
+        if (target && s.torpAtk > 0 && s.torpCd <= 0) {
+          const dist = Math.hypot(target.x - s.x, target.y - s.y);
+          if (dist <= 440) {
+            s.torpCd = s.torpMaxCd;
+            const baseAng = Math.atan2(target.y - s.y, target.x - s.x);
+            const fan = [-0.14, 0, 0.14];
+            fan.forEach(off => {
+              const ang = baseAng + off;
+              battle.torpedoes.push({
+                x: s.x, y: s.y,
+                vx: Math.cos(ang) * 145, vy: Math.sin(ang) * 145,
+                angle: ang, team: s.team, dmg: s.torpAtk, life: 4.5
+              });
+            });
+          }
+        }
+      }
+
+      for (let i = battle.projectiles.length - 1; i >= 0; i--) {
+        const p = battle.projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+
+        let hit = false;
+        for (const s of battle.ships) {
+          if (!s.alive || s.team === p.team) continue;
+          if (Math.hypot(s.x - p.x, s.y - p.y) <= s.length * 0.52) {
+            let finalDmg = p.dmg;
+            if (p.piercing < s.armor) {
+              finalDmg *= 0.30;
+              addFloatingText(s.x, s.y - 16, `-${Math.round(finalDmg)} (БРОНЯ)`, '#94a3b8');
+            } else {
+              addFloatingText(s.x, s.y - 16, `-${Math.round(finalDmg)}`, '#fbbf24');
+            }
+            applyDamage(s, finalDmg);
+            battle.explosions.push({ x: p.x, y: p.y, r: p.heavy ? 18 : 11, life: 0.35 });
+            hit = true;
+            break;
+          }
+        }
+
+        if (hit || p.life <= 0) {
+          if (!hit) battle.splashes.push({ x: p.x, y: p.y, r: 9, life: 0.45 });
+          battle.projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = battle.torpedoes.length - 1; i >= 0; i--) {
+        const t = battle.torpedoes[i];
+        t.x += t.vx * dt;
+        t.y += t.vy * dt;
+        t.life -= dt;
+
+        let hit = false;
+        for (const s of battle.ships) {
+          if (!s.alive || s.team === t.team) continue;
+          if (Math.hypot(s.x - t.x, s.y - t.y) <= s.length * 0.55) {
+            if (!s.isScreen) {
+              const screenEff = getScreeningEfficiency(s.team);
+              if (Math.random() < screenEff * 0.85) {
+                addFloatingText(s.x, s.y - 20, 'ПЕРЕХВАТ ОХРАНЕНИЕМ!', '#2dd4bf');
+                battle.splashes.push({ x: t.x, y: t.y, r: 14, life: 0.5 });
+                hit = true;
+                break;
+              }
+            }
+            applyDamage(s, t.dmg);
+            addFloatingText(s.x, s.y - 20, `КРИТ ТОРП. -${t.dmg}!`, '#ef4444');
+            battle.explosions.push({ x: t.x, y: t.y, r: 28, life: 0.55 });
+            hit = true;
+            break;
+          }
+        }
+        if (hit || t.life <= 0) battle.torpedoes.splice(i, 1);
+      }
+
+      battle.smokes.forEach(sm => sm.life -= dt);
+      battle.smokes = battle.smokes.filter(sm => sm.life > 0);
+      battle.wakes.forEach(w => { w.life -= dt; w.r += dt * 4; });
+      battle.wakes = battle.wakes.filter(w => w.life > 0);
+      battle.explosions.forEach(e => e.life -= dt);
+      battle.explosions = battle.explosions.filter(e => e.life > 0);
+      battle.splashes.forEach(sp => { sp.life -= dt; sp.r += dt * 16; });
+      battle.splashes = battle.splashes.filter(sp => sp.life > 0);
+      battle.floatingTexts.forEach(ft => { ft.life -= dt; ft.y -= dt * 22; });
+      battle.floatingTexts = battle.floatingTexts.filter(ft => ft.life > 0);
+
+      pushHostSnapshot(now);
+      checkBattleOutcome();
+    }
+
+    function applyDamage(ship, dmg) {
+      ship.hp = Math.max(0, ship.hp - dmg);
+      ship.org = Math.max(0, ship.org - (dmg / ship.maxHp) * 55);
+      if (ship.hp <= 0 && ship.alive) {
+        ship.alive = false;
+        ship.speed = 0;
+        battle.explosions.push({ x: ship.x, y: ship.y, r: 44, life: 0.9 });
+        addFloatingText(ship.x, ship.y - 24, `${ship.name} ПОТОПЛЕН!`, '#ef4444');
+      }
+    }
+
+    function runEnemyAI() {
+      const aiShips = battle.ships.filter(s => s.team === 'enemy' && s.alive);
+      const allyShips = battle.ships.filter(s => s.team === 'ally' && s.alive);
+      if (!aiShips.length || !allyShips.length) return;
+
+      aiShips.forEach(s => {
+        if (s.hullId === 'DD' && s.hp < s.maxHp * 0.65 && s.smokeCd <= 0) {
+          s.smokeCd = 22;
+          battle.smokes.push({ x: s.x, y: s.y, r: 105, life: 11, team: s.team });
+        }
+        allyShips.sort((a, b) => a.hp - b.hp);
+        s.focusId = allyShips[0].id;
+      });
+    }
+
+    function checkBattleOutcome() {
+      const mine = myTeamId();
+      const myAlive = battle.ships.filter(s => s.team === mine && s.alive).length;
+      const oppAlive = battle.ships.filter(s => s.team !== mine && s.alive).length;
+      if (myAlive === 0 || oppAlive === 0) {
+        battle.running = false;
+        const win = myAlive > 0;
+        document.getElementById('gameover-title').textContent = win ? 'ПОБЕДА НА МОРЕ!' : 'ПОРАЖЕНИЕ ЭСКАДРЫ';
+        document.getElementById('gameover-title').style.color = win ? 'var(--accent-gold)' : 'var(--accent-red)';
+        document.getElementById('gameover-desc').textContent = win
+          ? 'Противник полностью разгромлен. Господство в акватории установлено.'
+          : 'Все корабли вашей эскадры потеряны в бою.';
+        document.getElementById('gameover-stats').textContent = `Уцелело ваших кораблей: ${myAlive} • Уцелело у врага: ${oppAlive}`;
+        document.getElementById('modal-gameover').classList.add('active');
+      }
+    }
+
+    document.getElementById('btn-back-lobby').addEventListener('click', () => {
+      document.getElementById('modal-gameover').classList.remove('active');
+      showScreen('lobby');
+    });
+
+    // =========================================================================
+    // 9. ОТРИСОВКА НА CANVAS
+    // =========================================================================
+    const canvas = document.getElementById('battle-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function battleLoop(now) {
+      if (!battle.running) return;
+      const dt = Math.min(0.05, (now - battle.lastTime) / 1000);
+      battle.lastTime = now;
+
+      handleCameraWASD(dt);
+      updateBattleSimulation(dt, now);
+      renderBattle();
+      updateBattleHUD();
+
+      requestAnimationFrame(battleLoop);
+    }
+
+    function handleCameraWASD(dt) {
+      const panSpd = 560 / battle.camera.zoom;
+      if (battle.keys['KeyW'] || battle.keys['ArrowUp']) battle.camera.y -= panSpd * dt;
+      if (battle.keys['KeyS'] || battle.keys['ArrowDown']) battle.camera.y += panSpd * dt;
+      if (battle.keys['KeyA'] || battle.keys['ArrowLeft']) battle.camera.x -= panSpd * dt;
+      if (battle.keys['KeyD'] || battle.keys['ArrowRight']) battle.camera.x += panSpd * dt;
+      battle.camera.x = Math.max(0, Math.min(WORLD_W, battle.camera.x));
+      battle.camera.y = Math.max(0, Math.min(WORLD_H, battle.camera.y));
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - canvas.width / 2) / battle.camera.zoom + battle.camera.x,
+        y: (sy - canvas.height / 2) / battle.camera.zoom + battle.camera.y
+      };
+    }
+
+    function drawShipVector(s, isMine) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+
+      const L = s.length, W = s.width;
+      if (battle.selectedIds.has(s.id) && s.alive) {
+        ctx.strokeStyle = '#d4a843';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, L * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = !s.alive ? '#2b1b1b' : (isMine ? '#1e4b6e' : '#5e1e26');
+      ctx.strokeStyle = !s.alive ? '#ef4444' : (isMine ? '#38bdf8' : '#f87171');
+      ctx.lineWidth = 1.4;
+
+      ctx.beginPath();
+      ctx.moveTo(L * 0.55, 0);
+      ctx.lineTo(L * 0.2, W * 0.5);
+      ctx.lineTo(-L * 0.48, W * 0.45);
+      ctx.lineTo(-L * 0.52, 0);
+      ctx.lineTo(-L * 0.48, -W * 0.45);
+      ctx.lineTo(L * 0.2, -W * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (s.alive) {
+        ctx.fillStyle = isMine ? '#7dd3fc' : '#fca5a5';
+        ctx.fillRect(-L * 0.12, -W * 0.24, L * 0.24, W * 0.48);
+        ctx.beginPath();
+        ctx.arc(L * 0.28, 0, W * 0.18, 0, Math.PI * 2);
+        if (s.hullId === 'BB' || s.hullId === 'CA') {
+          ctx.arc(-L * 0.28, 0, W * 0.18, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (s.alive) {
+        const bw = Math.max(26, L * 0.9);
+        const bx = s.x - bw / 2, by = s.y - W - 12;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(bx, by, bw, 4);
+        ctx.fillStyle = isMine ? '#22c55e' : '#ef4444';
+        ctx.fillRect(bx, by, bw * (s.hp / s.maxHp), 4);
+      }
+    }
+
+    function renderBattle() {
+      if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      ctx.fillStyle = '#050b14';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale(battle.camera.zoom, battle.camera.zoom);
+      ctx.translate(-battle.camera.x, -battle.camera.y);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= WORLD_W; x += 200) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+      }
+      for (let y = 0; y <= WORLD_H; y += 200) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(212, 168, 67, 0.35)';
+      ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+
+      battle.wakes.forEach(w => {
+        ctx.fillStyle = `rgba(186, 230, 253, ${Math.max(0, w.life * 0.14)})`;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const mine = myTeamId();
+      battle.ships.forEach(s => {
+        if (!s.alive || s.team !== mine || !battle.selectedIds.has(s.id)) return;
+        if (s.wpX !== null) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.wpX, s.wpY); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(s.wpX, s.wpY, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        if (s.focusId) {
+          const tgt = battle.ships.find(e => e.id === s.focusId && e.alive);
+          if (tgt) {
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tgt.x, tgt.y); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+      });
+
+      battle.ships.forEach(s => drawShipVector(s, s.team === mine));
+
+      battle.torpedoes.forEach(t => {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle);
+        ctx.fillStyle = '#2dd4bf';
+        ctx.fillRect(-7, -1.8, 14, 3.6);
+        ctx.restore();
+      });
+
+      battle.projectiles.forEach(p => {
+        ctx.strokeStyle = p.heavy ? '#fbbf24' : '#e0f2fe';
+        ctx.lineWidth = p.heavy ? 2.6 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025);
+        ctx.stroke();
+      });
+
+      battle.smokes.forEach(sm => {
+        ctx.fillStyle = `rgba(148, 163, 184, ${Math.min(0.42, sm.life * 0.05)})`;
+        ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+        ctx.stroke();
+      });
+
+      battle.splashes.forEach(sp => {
+        ctx.strokeStyle = `rgba(186, 230, 253, ${sp.life * 1.5})`;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.stroke();
+      });
+      battle.explosions.forEach(ex => {
+        ctx.fillStyle = `rgba(249, 115, 22, ${ex.life * 1.5})`;
+        ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r * (1.2 - ex.life), 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      battle.floatingTexts.forEach(ft => {
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+
+      ctx.restore();
+
+      if (battle.mouse.downL && battle.mouse.dragStart) {
+        const x1 = battle.mouse.dragStart.x, y1 = battle.mouse.dragStart.y;
+        const x2 = battle.mouse.x, y2 = battle.mouse.y;
+        ctx.strokeStyle = '#d4a843';
+        ctx.fillStyle = 'rgba(212, 168, 67, 0.14)';
+        ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      }
+    }
+
+    // =========================================================================
+    // 10. RTS УПРАВЛЕНИЕ МЫШЬЮ И НИЖНЯЯ ПАНЕЛЬ HUD
+    // =========================================================================
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      battle.camera.zoom = Math.max(0.35, Math.min(2.4, battle.camera.zoom * factor));
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) {
+        battle.mouse.downL = true;
+        battle.mouse.dragStart = { x: e.clientX, y: e.clientY };
+      } else if (e.button === 2) {
+        battle.mouse.downR = true;
+        battle.mouse.rDragStart = { x: e.clientX, y: e.clientY };
+        battle.mouse.isPanning = false;
+      }
+    });
+
+    canvas.addEventListener('mousemove', e => {
+      battle.mouse.x = e.clientX;
+      battle.mouse.y = e.clientY;
+      if (battle.mouse.downR && battle.mouse.rDragStart) {
+        const dx = e.clientX - battle.mouse.rDragStart.x;
+        const dy = e.clientY - battle.mouse.rDragStart.y;
+        if (Math.hypot(dx, dy) > 6) {
+          battle.mouse.isPanning = true;
+          battle.camera.x -= (e.movementX) / battle.camera.zoom;
+          battle.camera.y -= (e.movementY) / battle.camera.zoom;
+        }
+      }
+    });
+
+    canvas.addEventListener('mouseup', e => {
+      const mine = myTeamId();
+      if (e.button === 0 && battle.mouse.downL) {
+        battle.mouse.downL = false;
+        const p1 = screenToWorld(battle.mouse.dragStart.x, battle.mouse.dragStart.y);
+        const p2 = screenToWorld(e.clientX, e.clientY);
+        const isClick = Math.hypot(e.clientX - battle.mouse.dragStart.x, e.clientY - battle.mouse.dragStart.y) < 6;
+
+        battle.selectedIds.clear();
+        if (isClick) {
+          const hit = battle.ships.find(s => s.team === mine && s.alive && Math.hypot(s.x - p2.x, s.y - p2.y) <= 28);
+          if (hit) battle.selectedIds.add(hit.id);
+        } else {
+          const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+          const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+          battle.ships.forEach(s => {
+            if (s.team === mine && s.alive && s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY) {
+              battle.selectedIds.add(s.id);
+            }
+          });
+        }
+        battle.mouse.dragStart = null;
+      } else if (e.button === 2 && battle.mouse.downR) {
+        battle.mouse.downR = false;
+        if (!battle.mouse.isPanning && battle.selectedIds.size > 0) {
+          const wp = screenToWorld(e.clientX, e.clientY);
+          const enemy = battle.ships.find(s => s.team !== mine && s.alive && Math.hypot(s.x - wp.x, s.y - wp.y) <= 32);
+          if (enemy) {
+            sendOrApplyOrder({ type: 'focus', ids: [...battle.selectedIds], targetId: enemy.id });
+          } else {
+            sendOrApplyOrder({ type: 'move', ids: [...battle.selectedIds], x: wp.x, y: wp.y, formation: battle.formation });
+          }
+        }
+        battle.mouse.rDragStart = null;
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      battle.keys[e.code] = true;
+      if (appState.phase !== 'battle') return;
+      if (e.code === 'KeyA' && !e.shiftKey) selectAllShips();
+      if (e.code === 'KeyS') triggerSmokeAbility();
+    });
+    window.addEventListener('keyup', e => { battle.keys[e.code] = false; });
+
+    function selectAllShips() {
+      const mine = myTeamId();
+      battle.selectedIds.clear();
+      battle.ships.forEach(s => { if (s.team === mine && s.alive) battle.selectedIds.add(s.id); });
+    }
+
+    function triggerSmokeAbility() {
+      if (battle.selectedIds.size === 0) selectAllShips();
+      sendOrApplyOrder({ type: 'smoke', ids: [...battle.selectedIds] });
+    }
+
+    document.getElementById('btn-select-all').addEventListener('click', selectAllShips);
+    document.getElementById('btn-smoke').addEventListener('click', triggerSmokeAbility);
+
+    document.querySelectorAll('.fmt-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.fmt-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      battle.formation = b.dataset.fmt;
+    }));
+
+    document.querySelectorAll('.tac-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.tac-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      battle.tactic = b.dataset.tac;
+    }));
+
+    function buildBattleHUD() {
+      const mine = myTeamId();
+      const wrap = document.getElementById('hud-bottom');
+      wrap.innerHTML = '';
+      battle.ships.filter(s => s.team === mine).forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'ship-card-hud';
+        card.id = 'hud-card-' + s.id;
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:11px;">
+            <b style="color:var(--accent-gold)">${s.hullId}</b>
+            <span id="hud-torp-${s.id}" style="color:var(--accent-teal)">ТОРП: ГОТОВ</span>
+          </div>
+          <div style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.name}</div>
+          <div class="mini-bar"><div class="mini-bar-fill" id="hud-hp-${s.id}" style="background:#22c55e; width:100%;"></div></div>
+          <div class="mini-bar"><div class="mini-bar-fill" id="hud-org-${s.id}" style="background:#38bdf8; width:100%;"></div></div>
+        `;
+        card.onclick = () => {
+          battle.selectedIds.clear();
+          if (s.alive) battle.selectedIds.add(s.id);
+          battle.camera.x = s.x;
+          battle.camera.y = s.y;
+        };
+        wrap.appendChild(card);
+      });
+    }
+
+    function updateBattleHUD() {
+      const mine = myTeamId();
+      const myShips = battle.ships.filter(s => s.team === mine);
+      const oppAlive = battle.ships.filter(s => s.team !== mine && s.alive).length;
+
+      document.getElementById('hud-ally-alive').textContent = myShips.filter(s => s.alive).length;
+      document.getElementById('hud-enemy-alive').textContent = oppAlive;
+      document.getElementById('hud-screening').textContent = Math.round(getScreeningEfficiency(mine) * 100) + '%';
+
+      myShips.forEach(s => {
+        const card = document.getElementById('hud-card-' + s.id);
+        if (!card) return;
+        card.classList.toggle('selected', battle.selectedIds.has(s.id));
+        card.classList.toggle('dead', !s.alive);
+        const hpEl = document.getElementById('hud-hp-' + s.id);
+        const orgEl = document.getElementById('hud-org-' + s.id);
+        const torpEl = document.getElementById('hud-torp-' + s.id);
+        if (hpEl) hpEl.style.width = Math.max(0, (s.hp / s.maxHp) * 100) + '%';
+        if (orgEl) orgEl.style.width = Math.max(0, s.org) + '%';
+        if (torpEl) {
+          torpEl.textContent = s.torpAtk <= 0 ? 'НЕТ ТОРП.' : (s.torpCd <= 0 ? 'ТОРП: ГОТОВ' : `ТОРП: ${Math.ceil(s.torpCd)}с`);
+        }
+      });
+    }
+
+    initFirebase();
+  </script>
+</body>
+</html>
