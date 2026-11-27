@@ -291,7 +291,6 @@
         <span id="firebase-status" style="font-size:11px; color:var(--hoi-cyan);">Подключение...</span>
       </div>
 
-      <!-- PROFILE / GITHUB SIGN-IN / LEVEL AVATARS -->
       <div class="profile-bar">
         <div class="profile-left">
           <div class="avatar-frame" id="profile-avatar"></div>
@@ -579,9 +578,6 @@
       measurementId: "G-0TVTVJYVKR"
     };
 
-    // =========================================================================
-    // PROFILE XP, LEVEL & UNLOCKABLE RANK AVATARS + GITHUB AUTH
-    // =========================================================================
     const playerProfile = {
       uid: null,
       name: 'Командир (Гость)',
@@ -631,13 +627,21 @@
       renderProfileUI();
     }
 
-    document.getElementById('btn-github-login').addEventListener('click', async () => {
+    document.getElementById('btn-github-login').addEventListener('click', async (e) => {
       if (typeof firebase === 'undefined' || !firebase.auth) { alert('Firebase Auth не загружен.'); return; }
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const provider = new firebase.auth.GithubAuthProvider();
       try {
-        const provider = new firebase.auth.GithubAuthProvider();
         await firebase.auth().signInWithPopup(provider);
       } catch (err) {
-        alert('Вход через GitHub: ' + (err.message || 'Включите GitHub Provider в Firebase Console → Authentication.'));
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+          await firebase.auth().signInWithRedirect(provider);
+        } else if (err.code !== 'auth/popup-closed-by-user') {
+          alert('Вход через GitHub: ' + err.message);
+        }
+      } finally {
+        btn.disabled = false;
       }
     });
 
@@ -817,6 +821,7 @@
         el.textContent = 'Firebase подключён';
 
         if (firebase.auth) {
+          firebase.auth().getRedirectResult().catch(() => {});
           firebase.auth().onAuthStateChanged(async user => {
             if (user) {
               playerProfile.uid = user.uid;
