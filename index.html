@@ -108,7 +108,7 @@
       overflow-y: auto;
       background: radial-gradient(circle at 50% 35%, #23303f 0%, #0b0f14 100%);
     }
-    .lobby-wrap { width: 100%; max-width: 820px; }
+    .lobby-wrap { width: 100%; max-width: 840px; }
     .profile-bar {
       padding: 10px 16px;
       background: #10151b;
@@ -131,7 +131,7 @@
     .xp-bar-wrap { width: 170px; height: 8px; background: #080b0f; border: 1px solid #3e4854; margin-top: 4px; }
     .xp-bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #58b8e8); width: 0%; transition: width 0.25s; }
 
-    .lobby-top-grid { padding: 12px 16px; border-bottom: 1px solid #353e48; background: #14191f; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .lobby-top-grid { padding: 12px 16px; border-bottom: 1px solid #353e48; background: #14191f; display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
     .lobby-main-grid { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .lobby-col-left { display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #353e48; padding-right: 16px; }
     .room-code-box {
@@ -180,10 +180,7 @@
     .designer-window { width: 880px; max-width: calc(100vw - 16px); display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; padding: 8px; overflow-y: auto; }
     .designer-left { display: flex; flex-direction: column; gap: 6px; background: #14191e; border: 1px solid #37404a; padding: 8px; }
 
-    .div-grid-wrap {
-      display: grid; grid-template-columns: 82px 1fr; gap: 8px;
-      background: #101418; border: 1px solid #353e48; padding: 6px;
-    }
+    .div-grid-wrap { display: grid; grid-template-columns: 82px 1fr; gap: 8px; background: #101418; border: 1px solid #353e48; padding: 6px; }
     .div-col-hdr { background: #4b572d; color: #eef2d8; font-size: 10px; font-weight: 700; text-align: center; padding: 3px; margin-bottom: 5px; border: 1px solid #6b7b43; }
     .div-col-hdr.combat { background: #3b4249; border-color: #5c6570; }
     .div-support-col { display: flex; flex-direction: column; gap: 4px; }
@@ -230,12 +227,18 @@
     .mod-choice:hover { border-color: var(--hoi-gold); }
 
     .dock-row {
-      display: grid; grid-template-columns: 1.4fr 110px 1fr 85px;
+      display: grid; grid-template-columns: 1.4fr 110px 1fr 90px;
       align-items: center; gap: 8px; background: #171c22; border: 1px solid #38414b; padding: 7px 9px;
     }
     .hoi-prog { height: 15px; background: #0a0d11; border: 1px solid #495461; position: relative; }
     .hoi-prog-fill { height: 100%; background: linear-gradient(90deg, #3c7d3b, #61b55f); width: 0%; }
     .hoi-prog-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
+
+    .tech-card {
+      background: #171c22; border: 1px solid #3c4652; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .tech-card.researched { border-color: var(--hoi-green); background: #162419; }
 
     .intel-meter { height: 18px; background: #0a0d11; border: 1px solid #48525d; position: relative; margin: 6px 0; }
     .intel-meter-fill { height: 100%; background: linear-gradient(90deg, #1d4ed8, #38bdf8); width: 15%; transition: width 0.2s; }
@@ -312,17 +315,19 @@
       <div class="lobby-top-grid">
         <div>
           <div style="color:var(--hoi-gold); font-weight:700; margin-bottom:6px;">РЕЖИМ ВОЙНЫ:</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-            <button id="mode-naval-air-btn" class="hoi-btn active">Корабли + Самолёты</button>
-            <button id="mode-land-air-btn" class="hoi-btn">Пехота + Самолёты</button>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
+            <button id="mode-naval-air-btn" class="hoi-btn active">Корабли + Авиа</button>
+            <button id="mode-land-air-btn" class="hoi-btn">Пехота + Авиа</button>
+            <button id="mode-air-only-btn" class="hoi-btn">Воздушная война</button>
           </div>
         </div>
         <div>
           <div style="color:var(--hoi-gold); font-weight:700; margin-bottom:6px;">КАРТА ОПЕРАЦИИ:</div>
           <select id="map-select" style="width:100%;">
-            <option value="atlantic">Атлантический океан (Корабли + Авиация)</option>
-            <option value="bucha">Буча (Пехота + Авиация)</option>
-            <option value="gostomel">Гостомель (Высадка одной стороны + Авиация)</option>
+            <option value="atlantic">Атлантический океан (Корабли + Авиа)</option>
+            <option value="bucha">Буча (Пехота + Авиа)</option>
+            <option value="gostomel">Гостомель (Высадка + Авиа)</option>
+            <option value="sky">Небо Европы (Только самолёты)</option>
           </select>
         </div>
       </div>
@@ -343,7 +348,7 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <b style="color:var(--hoi-cyan); font-size:13px;">ТАКТИЧЕСКИЙ ПОЛИГОН</b>
-          <p style="color:var(--hoi-muted);">За каждый бой вы получаете XP профиля и открываете новые аватарки званий!</p>
+          <p style="color:var(--hoi-muted);">Массовое производство 1000+ самолётов за минуту, исследования баффов и воздушные бои.</p>
           <button id="btn-solo-ai" class="hoi-btn hoi-btn-green" style="padding:12px; margin-top:auto;">
             Тест против ИИ (Одиночный режим)
           </button>
@@ -357,7 +362,7 @@
 
     <div class="hoi-topbar">
       <div class="hoi-nav-slots">
-        <button class="hoi-nav-btn" data-drawer="designer" title="Шаблоны войск / кораблей">
+        <button class="hoi-nav-btn" id="nav-btn-designer" data-drawer="designer" title="Шаблоны войск / кораблей">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#d7b66b"><path d="M3 16h18l-2 4H5l-2-4zm5-2V8h2v6H8zm4 0V5h2v9h-2zm4 0V9h2v5h-2z"/></svg>
         </button>
         <button class="hoi-nav-btn" data-drawer="airdesigner" title="Авиаконструктор (Шаблоны самолётов)">
@@ -365,6 +370,9 @@
         </button>
         <button class="hoi-nav-btn" data-drawer="dockyards" title="Производство, Авиазаводы и Развёртывание">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#d7b66b"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V9h4v2h-4v7.93c2.83-.48 5-2.94 5-5.93h-2l3-4 3 4h-2c0 4.42-3.58 8-8 8s-8-3.58-8-8H2l3-4 3 4H6c0 2.99 2.17 5.45 5 5.93V11H7V9h4V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/></svg>
+        </button>
+        <button class="hoi-nav-btn" data-drawer="research" title="Исследования (Авиация и баффы)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#a78bfa"><path d="M9 3v2l-4 9c-.6 1.3.4 3 1.9 3h10.2c1.5 0 2.5-1.7 1.9-3l-4-9V3h1V1H8v2h1zm2 2h2l3.3 7.5H7.7L11 5z"/></svg>
         </button>
         <button class="hoi-nav-btn" data-drawer="exercises" title="Учения (Опыт)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#d7b66b"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 4.5l1.5 3.1 3.4.5-2.45 2.4.58 3.4L12 14.3l-3.03 1.6.58-3.4L7.1 10.1l3.4-.5L12 6.5z"/></svg>
@@ -386,7 +394,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="#58b8e8"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
           <span id="res-xp" style="color:#fff;">150</span>
         </div>
-        <div class="hoi-res-pill"><span style="color:#a3e635;">ЛЮДИ</span><span id="res-manpower">50000</span></div>
+        <div class="hoi-res-pill" id="pill-manpower"><span style="color:#a3e635;">ЛЮДИ</span><span id="res-manpower">50000</span></div>
         <div class="hoi-res-pill" id="pill-rifles"><span style="color:#fbbf24;">ВИНТ.</span><span id="res-rifles">3000</span></div>
         <div class="hoi-res-pill"><span style="color:var(--hoi-gold);">IC</span><span id="res-ic">15000</span></div>
         <div class="hoi-res-pill"><span style="color:var(--hoi-green);">СНАБЖ.</span><span id="res-fuel">100%</span></div>
@@ -395,6 +403,7 @@
       </div>
     </div>
 
+    <!-- DRAWER 1: SHIP / DIVISION DESIGNER -->
     <div id="drawer-designer" class="hoi-drawer hoi-win">
       <div class="hoi-titlebar">
         <span id="designer-win-title">Конструктор</span>
@@ -436,6 +445,7 @@
       </div>
     </div>
 
+    <!-- DRAWER 1B: AIRCRAFT DESIGNER -->
     <div id="drawer-airdesigner" class="hoi-drawer hoi-win">
       <div class="hoi-titlebar">
         <span>Авиаконструктор (Шаблоны самолётов)</span>
@@ -447,7 +457,7 @@
             <select id="air-hull-select">
               <option value="FTR">Истребитель (FTR)</option>
               <option value="CAS">Штурмовик (CAS)</option>
-              <option value="NAV">Мор. бомбардировщик (NAV)</option>
+              <option value="NAV">Бомбардировщик (NAV)</option>
             </select>
             <input type="text" id="input-air-name" value="Истребитель «Сокол»" />
           </div>
@@ -472,9 +482,10 @@
       </div>
     </div>
 
+    <!-- DRAWER 2: PRODUCTION & MASS AIR ASSEMBLY -->
     <div id="drawer-dockyards" class="hoi-drawer hoi-win" style="width:740px;">
       <div class="hoi-titlebar">
-        <span id="prod-win-title">Производство, Авиазаводы и Развёртывание</span>
+        <span id="prod-win-title">Производство и Авиазаводы</span>
         <button class="hoi-close-btn" onclick="closeDrawers()">×</button>
       </div>
       <div style="padding:10px; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
@@ -482,13 +493,30 @@
           <div style="color:var(--hoi-gold); font-weight:700;">ПРОИЗВОДСТВО ВИНТОВОК (ЗАВОДЫ)</div>
           <div id="gear-lines-list" style="display:flex; flex-direction:column; gap:5px;"></div>
         </div>
-        <div style="color:var(--hoi-gold); font-weight:700;" id="deploy-hdr-txt">ОСНОВНЫЕ СИЛЫ</div>
-        <div id="dockyards-list" style="display:flex; flex-direction:column; gap:6px;"></div>
-        <div style="color:var(--hoi-cyan); font-weight:700; border-top:1px solid #38414b; padding-top:8px;">АВИАЗАВОДЫ (СБОРКА ЭСКАДРИЛИЙ)</div>
+        <div id="main-prod-section" style="display:flex; flex-direction:column; gap:6px;">
+          <div style="color:var(--hoi-gold); font-weight:700;" id="deploy-hdr-txt">ОСНОВНЫЕ СИЛЫ</div>
+          <div id="dockyards-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+        <div style="color:var(--hoi-cyan); font-weight:700; border-top:1px solid #38414b; padding-top:8px;">
+          АВИАЗАВОДЫ (ВЫПУСК ПО +50 САМОЛЁТОВ ЗА ЦИКЛ)
+        </div>
         <div id="air-prod-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
     </div>
 
+    <!-- DRAWER: AIR RESEARCH & BUFFS (NEW!) -->
+    <div id="drawer-research" class="hoi-drawer hoi-win" style="width:620px;">
+      <div class="hoi-titlebar">
+        <span>Исследования ВВС (Технологии и баффы)</span>
+        <button class="hoi-close-btn" onclick="closeDrawers()">×</button>
+      </div>
+      <div style="padding:10px; display:flex; flex-direction:column; gap:8px; overflow-y:auto;">
+        <div style="color:var(--hoi-muted); font-size:11px;">Изучайте авиационные технологии за ★ XP, чтобы получить постоянные боевые баффы и ускорить сборку до 1000+ машин в минуту.</div>
+        <div id="research-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+
+    <!-- DRAWER 3: EXERCISES -->
     <div id="drawer-exercises" class="hoi-drawer hoi-win" style="width:520px;">
       <div class="hoi-titlebar">
         <span>Боевые учения</span>
@@ -503,6 +531,7 @@
       </div>
     </div>
 
+    <!-- DRAWER 4: INTELLIGENCE AGENCY -->
     <div id="drawer-agency" class="hoi-drawer hoi-win" style="width:610px;">
       <div class="hoi-titlebar">
         <span>Разведывательное агентство</span>
@@ -579,29 +608,18 @@
     };
 
     const playerProfile = {
-      uid: null,
-      name: 'Командир (Гость)',
+      uid: null, name: 'Командир (Гость)',
       xp: Number(localStorage.getItem('hoi_xp') || 0),
       wins: Number(localStorage.getItem('hoi_wins') || 0)
     };
 
     function getLevelInfo(xp) {
-      const level = Math.floor(xp / 100) + 1;
-      const intoLevel = xp % 100;
+      const level = Math.floor(xp / 100) + 1, intoLevel = xp % 100;
       let rank = 'Курсант', svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#94a3b8"><path d="M12 2L4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/></svg>';
-      if (level >= 8) {
-        rank = 'Маршал / Адмирал';
-        svg = '<svg width="36" height="36" viewBox="0 0 24 24" fill="#facc15"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z"/></svg>';
-      } else if (level >= 5) {
-        rank = 'Полковник';
-        svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#d7b66b"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8L12 2z"/></svg>';
-      } else if (level >= 3) {
-        rank = 'Капитан';
-        svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#e2e8f0"><path d="M12 2a3 3 0 0 1 3 3v2h4l-2 4h-2v8l3 2v1H6v-1l3-2v-8H7L5 7h4V5a3 3 0 0 1 3-3z"/></svg>';
-      } else if (level >= 2) {
-        rank = 'Лейтенант';
-        svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#cd7f32"><path d="M12 3l3 6 6 1-4.5 4.2 1 6-5.5-3-5.5 3 1-6L3 10l6-1 3-6z"/></svg>';
-      }
+      if (level >= 8) { rank = 'Маршал / Адмирал'; svg = '<svg width="36" height="36" viewBox="0 0 24 24" fill="#facc15"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z"/></svg>'; }
+      else if (level >= 5) { rank = 'Полковник'; svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#d7b66b"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8L12 2z"/></svg>'; }
+      else if (level >= 3) { rank = 'Капитан'; svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#e2e8f0"><path d="M12 2a3 3 0 0 1 3 3v2h4l-2 4h-2v8l3 2v1H6v-1l3-2v-8H7L5 7h4V5a3 3 0 0 1 3-3z"/></svg>'; }
+      else if (level >= 2) { rank = 'Лейтенант'; svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#cd7f32"><path d="M12 3l3 6 6 1-4.5 4.2 1 6-5.5-3-5.5 3 1-6L3 10l6-1 3-6z"/></svg>'; }
       return { level, intoLevel, rank, svg };
     }
 
@@ -615,39 +633,32 @@
     }
 
     function awardProfileXP(amount, isWin) {
-      playerProfile.xp += amount;
-      if (isWin) playerProfile.wins += 1;
-      localStorage.setItem('hoi_xp', playerProfile.xp);
-      localStorage.setItem('hoi_wins', playerProfile.wins);
-      if (playerProfile.uid && net.db) {
-        net.db.ref('users/' + playerProfile.uid).set({
-          name: playerProfile.name, xp: playerProfile.xp, wins: playerProfile.wins
-        });
-      }
+      playerProfile.xp += amount; if (isWin) playerProfile.wins += 1;
+      localStorage.setItem('hoi_xp', playerProfile.xp); localStorage.setItem('hoi_wins', playerProfile.wins);
+      if (playerProfile.uid && net.db) net.db.ref('users/' + playerProfile.uid).set({ name: playerProfile.name, xp: playerProfile.xp, wins: playerProfile.wins });
       renderProfileUI();
     }
 
     document.getElementById('btn-github-login').addEventListener('click', async (e) => {
       if (typeof firebase === 'undefined' || !firebase.auth) { alert('Firebase Auth не загружен.'); return; }
-      const btn = e.currentTarget;
-      btn.disabled = true;
+      const btn = e.currentTarget; btn.disabled = true;
       const provider = new firebase.auth.GithubAuthProvider();
-      try {
-        await firebase.auth().signInWithPopup(provider);
-      } catch (err) {
-        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-          await firebase.auth().signInWithRedirect(provider);
-        } else if (err.code !== 'auth/popup-closed-by-user') {
-          alert('Вход через GitHub: ' + err.message);
-        }
-      } finally {
-        btn.disabled = false;
-      }
+      try { await firebase.auth().signInWithPopup(provider); }
+      catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') await firebase.auth().signInWithRedirect(provider);
+        else if (err.code !== 'auth/popup-closed-by-user') alert('Вход через GitHub: ' + err.message);
+      } finally { btn.disabled = false; }
     });
+    document.getElementById('btn-github-logout').addEventListener('click', async () => { if (firebase.auth) await firebase.auth().signOut(); });
 
-    document.getElementById('btn-github-logout').addEventListener('click', async () => {
-      if (firebase.auth) await firebase.auth().signOut();
-    });
+    // AIR RESEARCH TECH TREE (BUFFS FOR AIR MODE!)
+    const AIR_TECHS = [
+      { id: 'jet_eng', name: 'Реактивный двигатель', desc: '+30% к скорости самолётов', costXP: 35, buff: 'speed' },
+      { id: 'cannons_20', name: '20-мм пушки ШВАК', desc: '+35% к воздушной атаке', costXP: 40, buff: 'airAtk' },
+      { id: 'radar_aim', name: 'Бортовая РЛС наведения', desc: '+25% к дальности и точности перехвата', costXP: 30, buff: 'range' },
+      { id: 'conveyor', name: 'Массовый конвейер', desc: '+100% к скорости сборки самолётов (1000+/мин)', costXP: 25, buff: 'prod' },
+      { id: 'self_seal', name: 'Протектированные баки', desc: '+30% к прочности (HP) самолётов', costXP: 35, buff: 'hp' }
+    ];
 
     const NAVAL_HULLS = {
       DD: { id: 'DD', name: 'Эсминец (DD)', isScreen: true, baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseIC: 450, turnRate: 2.3, length: 28, width: 7, topCount: 3, botCount: 3 },
@@ -680,18 +691,18 @@
     };
 
     const AIR_HULLS = {
-      FTR: { id: 'FTR', name: 'Истребитель (FTR)', baseHP: 180, baseSpeed: 88, baseAtk: 22, baseGround: 4, baseNaval: 2, baseIC: 320 },
-      CAS: { id: 'CAS', name: 'Штурмовик (CAS)', baseHP: 240, baseSpeed: 68, baseAtk: 10, baseGround: 44, baseNaval: 16, baseIC: 420 },
-      NAV: { id: 'NAV', name: 'Мор. бомб. (NAV)', baseHP: 260, baseSpeed: 62, baseAtk: 8, baseGround: 14, baseNaval: 68, baseIC: 460 }
+      FTR: { id: 'FTR', name: 'Истребитель (FTR)', baseHP: 180, baseSpeed: 88, baseAtk: 24, baseGround: 6, baseNaval: 4, baseIC: 140 },
+      CAS: { id: 'CAS', name: 'Штурмовик (CAS)', baseHP: 240, baseSpeed: 68, baseAtk: 12, baseGround: 46, baseNaval: 18, baseIC: 180 },
+      NAV: { id: 'NAV', name: 'Бомбардировщик (NAV)', baseHP: 280, baseSpeed: 60, baseAtk: 10, baseGround: 32, baseNaval: 72, baseIC: 210 }
     };
 
     const AIR_MODULES = {
       none: { name: 'Пусто', short: '—', xp: 0, ic: 0 },
-      hmg: { name: 'Авиапушки 20мм', short: '20мм', xp: 8, ic: 90, airAtk: 18 },
-      bombs: { name: 'Бомбодержатели', short: 'Бомбы', xp: 12, ic: 140, groundAtk: 30 },
-      air_torp: { name: 'Авиаторпеда', short: 'Торп.', xp: 15, ic: 180, navalAtk: 55 },
-      air_eng: { name: 'Форсаж. мотор', short: 'Мотор', xp: 10, ic: 120, speed: 18, hp: 40 },
-      air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 100, hp: 80 }
+      hmg: { name: 'Авиапушки 20мм', short: '20мм', xp: 8, ic: 40, airAtk: 18 },
+      bombs: { name: 'Бомбодержатели', short: 'Бомбы', xp: 12, ic: 60, groundAtk: 30 },
+      air_torp: { name: 'Авиаторпеда', short: 'Торп.', xp: 15, ic: 75, navalAtk: 55 },
+      air_eng: { name: 'Форсаж. мотор', short: 'Мотор', xp: 10, ic: 50, speed: 18, hp: 40 },
+      air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 80 }
     };
 
     function computeAirTemplate(hullId, slotsMap, customName) {
@@ -757,7 +768,7 @@
 
     const net = { firebaseReady: false, db: null, mode: 'demo', role: 'host', roomCode: null, lastSyncAt: 0 };
     const appState = {
-      gameMode: 'naval', mapId: 'atlantic', phase: 'lobby',
+      gameMode: 'naval', mapId: 'atlantic', phase: 'lobby', // gameMode: 'naval' | 'land' | 'air'
       ic: 15000, xp: 150, fuel: 100, manpower: 50000, rifles: 3000,
       rifleFactories: 5, totalDockyards: 10, prepTimeLeft: 180,
       intelLevel: 15, autoExercise: false, playerReady: false, opponentReady: false,
@@ -765,23 +776,25 @@
       landSlots: { s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, activeLandSlot: 'c0',
       airHull: 'FTR', airSlots: { a0: 'hmg', a1: 'air_eng' }, activeAirSlot: 'a0',
       pickingDropPoint: false, dropPoint: { x: 1320, y: 720 },
+      researched: new Set(),
       templates: [], airTemplates: [], production: {}, airProduction: {}, fleet: [], airFleet: [], enemyIntelFleet: [], _secAcc: 0
     };
 
-    document.getElementById('mode-naval-air-btn').addEventListener('click', () => {
-      appState.gameMode = 'naval';
-      document.getElementById('mode-naval-air-btn').classList.add('active'); document.getElementById('mode-land-air-btn').classList.remove('active');
-      document.getElementById('map-select').value = 'atlantic'; appState.mapId = 'atlantic';
-    });
-    document.getElementById('mode-land-air-btn').addEventListener('click', () => {
-      appState.gameMode = 'land';
-      document.getElementById('mode-land-air-btn').classList.add('active'); document.getElementById('mode-naval-air-btn').classList.remove('active');
-      if (appState.mapId === 'atlantic') { document.getElementById('map-select').value = 'gostomel'; appState.mapId = 'gostomel'; }
-    });
+    function setLobbyMode(mode, defaultMap) {
+      appState.gameMode = mode;
+      document.getElementById('mode-naval-air-btn').classList.toggle('active', mode === 'naval');
+      document.getElementById('mode-land-air-btn').classList.toggle('active', mode === 'land');
+      document.getElementById('mode-air-only-btn').classList.toggle('active', mode === 'air');
+      if (defaultMap) { document.getElementById('map-select').value = defaultMap; appState.mapId = defaultMap; }
+    }
+    document.getElementById('mode-naval-air-btn').addEventListener('click', () => setLobbyMode('naval', 'atlantic'));
+    document.getElementById('mode-land-air-btn').addEventListener('click', () => setLobbyMode('land', 'gostomel'));
+    document.getElementById('mode-air-only-btn').addEventListener('click', () => setLobbyMode('air', 'sky'));
     document.getElementById('map-select').addEventListener('change', e => {
       appState.mapId = e.target.value;
-      if (appState.mapId === 'atlantic') document.getElementById('mode-naval-air-btn').click();
-      else { appState.gameMode = 'land'; document.getElementById('mode-land-air-btn').classList.add('active'); document.getElementById('mode-naval-air-btn').classList.remove('active'); }
+      if (appState.mapId === 'atlantic') setLobbyMode('naval', null);
+      else if (appState.mapId === 'sky') setLobbyMode('air', null);
+      else setLobbyMode('land', null);
     });
 
     function initDefaultTemplates() {
@@ -793,7 +806,7 @@
           computeLandTemplate({ s0: 'sup_eng', c0: 'vdv', c1: 'vdv', c2: 'vdv', c4: 'sup_at' }, 'Десантная бригада (ВДВ)'),
           computeLandTemplate({ s0: 'sup_eng', c0: 'arm', c1: 'arm', c2: 'mot', c3: 'art' }, 'Танковая дивизия')
         ];
-      } else {
+      } else if (appState.gameMode === 'naval') {
         appState.currentHull = 'DD';
         appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', b0: 'engine_1' };
         appState.templates = [
@@ -801,53 +814,40 @@
           computeNavalTemplate('CL', { t0: 'light_battery', t1: 'light_battery', t2: 'torpedo', b0: 'engine_1', b1: 'armor_1' }, 'Крейсер «Аврора»'),
           computeNavalTemplate('BB', { t0: 'heavy_battery', t1: 'heavy_battery', t2: 'light_battery', b0: 'engine_1', b1: 'armor_1', b2: 'radar' }, 'Линкор «Титан»')
         ];
+      } else {
+        appState.templates = [];
       }
       appState.airTemplates = [
         computeAirTemplate('FTR', { a0: 'hmg', a1: 'air_eng' }, 'Истребитель «Сокол»'),
         computeAirTemplate('CAS', { a0: 'bombs', a1: 'air_armor' }, 'Штурмовик «Грач»'),
-        computeAirTemplate('NAV', { a0: 'air_torp', a1: 'air_eng' }, 'Торпедоносец «Альбатрос»')
+        computeAirTemplate('NAV', { a0: 'air_torp', a1: 'air_eng' }, 'Бомбардировщик «Ту-2»')
       ];
       appState.templates.forEach(t => { appState.production[t.id] = { dockyards: 0, progress: 0, training: false }; });
-      appState.airTemplates.forEach(a => { appState.airProduction[a.id] = { factories: 0, progress: 0 }; });
+      appState.airTemplates.forEach(a => { appState.airProduction[a.id] = { factories: appState.gameMode === 'air' && a.hullId === 'FTR' ? 4 : 0, progress: 0 }; });
     }
 
     function initFirebase() {
-      const el = document.getElementById('firebase-status');
-      renderProfileUI();
+      const el = document.getElementById('firebase-status'); renderProfileUI();
       try {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        net.db = firebase.database();
-        net.firebaseReady = true;
-        el.textContent = 'Firebase подключён';
-
+        net.db = firebase.database(); net.firebaseReady = true; el.textContent = 'Firebase подключён';
         if (firebase.auth) {
           firebase.auth().getRedirectResult().catch(() => {});
           firebase.auth().onAuthStateChanged(async user => {
             if (user) {
-              playerProfile.uid = user.uid;
-              playerProfile.name = user.displayName || user.email || 'Командир (GitHub)';
-              document.getElementById('btn-github-login').style.display = 'none';
-              document.getElementById('btn-github-logout').style.display = 'inline-block';
+              playerProfile.uid = user.uid; playerProfile.name = user.displayName || user.email || 'Командир (GitHub)';
+              document.getElementById('btn-github-login').style.display = 'none'; document.getElementById('btn-github-logout').style.display = 'inline-block';
               const snap = await net.db.ref('users/' + user.uid).once('value');
-              if (snap.exists()) {
-                const u = snap.val();
-                playerProfile.xp = Math.max(playerProfile.xp, u.xp || 0);
-                playerProfile.wins = Math.max(playerProfile.wins, u.wins || 0);
-              }
+              if (snap.exists()) { const u = snap.val(); playerProfile.xp = Math.max(playerProfile.xp, u.xp || 0); playerProfile.wins = Math.max(playerProfile.wins, u.wins || 0); }
               renderProfileUI();
             } else {
-              playerProfile.uid = null;
-              playerProfile.name = 'Командир (Гость)';
-              document.getElementById('btn-github-login').style.display = 'inline-block';
-              document.getElementById('btn-github-logout').style.display = 'none';
+              playerProfile.uid = null; playerProfile.name = 'Командир (Гость)';
+              document.getElementById('btn-github-login').style.display = 'inline-block'; document.getElementById('btn-github-logout').style.display = 'none';
               renderProfileUI();
             }
           });
         }
-      } catch (e) {
-        net.firebaseReady = false;
-        el.textContent = 'Локальный режим';
-      }
+      } catch (e) { net.firebaseReady = false; el.textContent = 'Локальный режим'; }
     }
 
     function showScreen(name) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('screen-' + name).classList.add('active'); }
@@ -897,7 +897,8 @@
         { type: 'forest', x: 640, y: 260, w: 280, h: 300, label: 'РОЩА (+35% ЗАЩ.)' },
         { type: 'forest', x: 1760, y: 980, w: 300, h: 320, label: 'ПАРК (+35% ЗАЩ.)' }
       ],
-      atlantic: []
+      atlantic: [],
+      sky: []
     };
 
     let prepInterval = null, rafRunning = false;
@@ -920,12 +921,13 @@
       battle.camera = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: window.innerWidth <= 900 ? 0.48 : 0.72 };
       appState.autoExercise = false; appState._secAcc = 0; appState.fleet = []; appState.airFleet = [];
       appState.production = {}; appState.airProduction = {}; appState.pickingDropPoint = false;
-      appState.dropPoint = { x: 1320, y: 720 };
+      appState.dropPoint = { x: 1320, y: 720 }; appState.researched = new Set();
       document.getElementById('btn-auto-exercise').textContent = 'Авто: ВЫКЛ';
       document.getElementById('exercise-log').innerHTML = ''; document.getElementById('hud-bottom').innerHTML = '';
     }
 
     function buildAIFleet() {
+      if (appState.gameMode === 'air') return [];
       if (appState.gameMode === 'land') {
         const inf = computeLandTemplate({ s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, 'ИИ-Пехота');
         const vdv = computeLandTemplate({ s0: 'sup_eng', c0: 'vdv', c1: 'vdv', c2: 'mot' }, 'ИИ-Резерв');
@@ -941,26 +943,32 @@
     function buildAIAirFleet() {
       const f = computeAirTemplate('FTR', { a0: 'hmg', a1: 'air_eng' }, 'ИИ-Истребитель');
       const s = computeAirTemplate(appState.gameMode === 'land' ? 'CAS' : 'NAV', { a0: appState.gameMode === 'land' ? 'bombs' : 'air_torp' }, 'ИИ-Ударный');
-      return [f, s].map(x => JSON.parse(JSON.stringify(x)));
+      const count = appState.gameMode === 'air' ? 14 : 3;
+      const list = [];
+      for (let i = 0; i < count; i++) list.push(JSON.parse(JSON.stringify(i % 2 === 0 ? f : s)));
+      return list;
     }
 
     function startCampaignMap() {
       resetMatchState();
       appState.phase = 'prep';
-      appState.ic = 15000; appState.xp = 150; appState.fuel = 100; appState.manpower = 50000; appState.rifles = 3000;
+      appState.ic = 25000; appState.xp = 150; appState.fuel = 100; appState.manpower = 50000; appState.rifles = 3000;
       appState.rifleFactories = 5; appState.prepTimeLeft = 180; appState.intelLevel = 15;
       appState.playerReady = false; appState.opponentReady = false;
       initDefaultTemplates();
       appState.enemyIntelFleet = net.mode === 'demo' ? buildAIFleet() : [];
 
-      const isLand = appState.gameMode === 'land';
+      const isLand = appState.gameMode === 'land', isAirOnly = appState.gameMode === 'air';
+      document.getElementById('nav-btn-designer').style.display = isAirOnly ? 'none' : 'flex';
+      document.getElementById('main-prod-section').style.display = isAirOnly ? 'none' : 'flex';
       document.getElementById('designer-win-title').textContent = isLand ? 'DIVISION // Конструктор дивизии' : 'Конструктор кораблей';
       document.getElementById('naval-designer-body').style.display = isLand ? 'none' : 'flex';
       document.getElementById('land-designer-body').style.display = isLand ? 'block' : 'none';
       document.getElementById('land-gear-prod').style.display = isLand ? 'flex' : 'none';
       document.getElementById('pill-rifles').style.display = isLand ? 'flex' : 'none';
-      document.getElementById('res-fac-lbl').textContent = isLand ? 'ЗАВОДЫ' : 'ВЕРФИ';
-      document.getElementById('outliner-title').textContent = isLand ? 'Дивизии и Авиация' : 'Флот и Авиация';
+      document.getElementById('pill-manpower').style.display = isAirOnly ? 'none' : 'flex';
+      document.getElementById('res-fac-lbl').textContent = isLand ? 'ЗАВОДЫ' : (isAirOnly ? 'АВИАЗАВ.' : 'ВЕРФИ');
+      document.getElementById('outliner-title').textContent = isAirOnly ? 'ВВС (Эскадрильи)' : (isLand ? 'Дивизии и Авиация' : 'Флот и Авиация');
       document.getElementById('deploy-hdr-txt').textContent = isLand ? 'ОБУЧЕНИЕ И РАЗВЁРТЫВАНИЕ ДИВИЗИЙ' : 'ВЕРФИ И ПОСТРОЙКА КОРАБЛЕЙ';
       document.getElementById('prep-opponent-status').textContent = 'Подготовка';
 
@@ -979,7 +987,7 @@
       document.getElementById('hud-bottom').style.display = 'none';
       document.getElementById('btn-ready-battle').disabled = false;
 
-      renderDesigner(); renderAirDesigner(); renderGearProduction(); renderDockyards(); renderAirProduction(); renderPrepFleet(); renderAgencyReport(); updatePrepHUD();
+      renderDesigner(); renderAirDesigner(); renderGearProduction(); renderDockyards(); renderAirProduction(); renderResearch(); renderPrepFleet(); renderAgencyReport(); updatePrepHUD();
 
       if (net.mode === 'online' && net.db) {
         const roomRef = net.db.ref('rooms/' + net.roomCode), oppKey = net.role === 'host' ? 'guest' : 'host';
@@ -998,15 +1006,14 @@
     }
 
     document.getElementById('btn-pick-drop').addEventListener('click', e => {
-      appState.pickingDropPoint = !appState.pickingDropPoint;
-      e.target.classList.toggle('active', appState.pickingDropPoint);
+      appState.pickingDropPoint = !appState.pickingDropPoint; e.target.classList.toggle('active', appState.pickingDropPoint);
       if (appState.pickingDropPoint) closeDrawers();
     });
 
     function prepTick() {
       if (appState.phase !== 'prep') return;
       appState.fuel = Math.min(100, appState.fuel + 0.75);
-      appState.ic += 7.5;
+      appState.ic += 15; // generous industrial regen
       appState.intelLevel = Math.min(100, appState.intelLevel + 0.15);
       if (appState.gameMode === 'land') appState.rifles += appState.rifleFactories * 8;
       if (appState.autoExercise && appState.fuel >= 15) runExerciseStep();
@@ -1027,12 +1034,20 @@
           }
         }
       }
+
+      // Mass aircraft assembly: fast enough for 1000+ planes in a minute!
+      const prodMult = appState.researched.has('conveyor') ? 2.0 : 1.0;
       for (const atpl of appState.airTemplates) {
         const ap = appState.airProduction[atpl.id]; if (!ap || ap.factories <= 0) continue;
-        const step = Math.min(appState.ic, ap.factories * 22);
-        if (step > 0) {
-          appState.ic -= step; ap.progress += step;
-          if (ap.progress >= atpl.ic) { ap.progress -= atpl.ic; const b = JSON.parse(JSON.stringify(atpl)); b.tplId = atpl.id; appState.airFleet.push(b); changed = true; }
+        const step = ap.factories * 65 * prodMult; // ~260 IC/sec per factory!
+        ap.progress += step;
+        while (ap.progress >= atpl.ic) {
+          ap.progress -= atpl.ic;
+          const wing = JSON.parse(JSON.stringify(atpl));
+          wing.tplId = atpl.id;
+          wing.count = 50; // Each produced batch = 50 aircraft! (20 batches = 1000 planes!)
+          appState.airFleet.push(wing);
+          changed = true;
         }
       }
 
@@ -1058,44 +1073,54 @@
       document.getElementById('prep-timer').textContent = `${m}:${s}`;
     }
 
+    // RESEARCH TREE
+    function renderResearch() {
+      const wrap = document.getElementById('research-list'); wrap.innerHTML = '';
+      AIR_TECHS.forEach(t => {
+        const done = appState.researched.has(t.id);
+        const card = document.createElement('div'); card.className = 'tech-card' + (done ? ' researched' : '');
+        card.innerHTML = `
+          <div>
+            <b style="color:${done?'var(--hoi-green)':'var(--hoi-gold)'};">${t.name}</b>
+            <div style="font-size:11px; color:var(--hoi-muted);">${t.desc}</div>
+          </div>
+          <button class="hoi-btn ${done?'':'hoi-btn-gold'}" ${done?'disabled':''}>${done ? 'ИЗУЧЕНО' : 'Изучить ★' + t.costXP}</button>
+        `;
+        if (!done) {
+          card.querySelector('button').onclick = () => {
+            if (appState.xp < t.costXP) { alert(`Нужно ★${t.costXP} XP!`); return; }
+            appState.xp -= t.costXP;
+            appState.researched.add(t.id);
+            renderResearch(); updatePrepHUD();
+          };
+        }
+        wrap.appendChild(card);
+      });
+    }
+
     function renderAirDesigner() {
       const strip = document.getElementById('air-slots'); strip.innerHTML = '';
       for (let i = 0; i < 4; i++) {
         const key = 'a' + i, mId = appState.airSlots[key] || 'none', m = AIR_MODULES[mId];
-        const d = document.createElement('div');
-        d.className = 'mod-slot' + (appState.activeAirSlot === key ? ' active' : '');
+        const d = document.createElement('div'); d.className = 'mod-slot' + (appState.activeAirSlot === key ? ' active' : '');
         d.innerHTML = `<span style="color:${mId==='none'?'#6b7682':'#7cc4ec'}; font-weight:700;">${m.short}</span>`;
-        d.onclick = () => { appState.activeAirSlot = key; renderAirDesigner(); };
-        strip.appendChild(d);
+        d.onclick = () => { appState.activeAirSlot = key; renderAirDesigner(); }; strip.appendChild(d);
       }
       const st = computeAirTemplate(appState.airHull, appState.airSlots, document.getElementById('input-air-name').value.trim());
-      document.getElementById('air-xp-cost').textContent = st.xpCost;
-      document.getElementById('air-ic-cost').textContent = st.ic + ' IC';
+      document.getElementById('air-xp-cost').textContent = st.xpCost; document.getElementById('air-ic-cost').textContent = st.ic + ' IC';
       document.getElementById('air-ledger').innerHTML = `
-        <div class="ledger-col"><div class="ledger-hdr">Лётные</div>
-          <div class="ledger-row"><span>Скор.:</span><span>${st.speed}</span></div>
-          <div class="ledger-row"><span>Прочн.:</span><span>${st.hp}</span></div>
-        </div>
-        <div class="ledger-col"><div class="ledger-hdr">Воздух/Земля</div>
-          <div class="ledger-row"><span>Возд.атк:</span><span>${st.airAtk}</span></div>
-          <div class="ledger-row"><span>Штурм:</span><span>${st.groundAtk}</span></div>
-        </div>
-        <div class="ledger-col"><div class="ledger-hdr">Море/Цена</div>
-          <div class="ledger-row"><span>Торп/Море:</span><span>${st.navalAtk}</span></div>
-          <div class="ledger-row"><span>IC:</span><span>${st.ic}</span></div>
-        </div>`;
+        <div class="ledger-col"><div class="ledger-hdr">Лётные</div><div class="ledger-row"><span>Скор.:</span><span>${st.speed}</span></div><div class="ledger-row"><span>HP:</span><span>${st.hp}</span></div></div>
+        <div class="ledger-col"><div class="ledger-hdr">Воздух/Земля</div><div class="ledger-row"><span>Возд.атк:</span><span>${st.airAtk}</span></div><div class="ledger-row"><span>Штурм:</span><span>${st.groundAtk}</span></div></div>
+        <div class="ledger-col"><div class="ledger-hdr">Море/Цена</div><div class="ledger-row"><span>Торп/Море:</span><span>${st.navalAtk}</span></div><div class="ledger-row"><span>IC:</span><span>${st.ic}</span></div></div>`;
       document.getElementById('active-air-slot').textContent = appState.activeAirSlot.toUpperCase();
       const picker = document.getElementById('air-mod-picker'); picker.innerHTML = '';
       Object.entries(AIR_MODULES).forEach(([id, m]) => {
         const c = document.createElement('div'); c.className = 'mod-choice';
         c.innerHTML = `<span>${m.name}</span><span style="color:var(--hoi-cyan);">★${m.xp}</span>`;
-        c.onclick = () => { appState.airSlots[appState.activeAirSlot] = id; renderAirDesigner(); };
-        picker.appendChild(c);
+        c.onclick = () => { appState.airSlots[appState.activeAirSlot] = id; renderAirDesigner(); }; picker.appendChild(c);
       });
     }
-    document.getElementById('air-hull-select').addEventListener('change', e => {
-      appState.airHull = e.target.value; document.getElementById('input-air-name').value = AIR_HULLS[appState.airHull].name; renderAirDesigner();
-    });
+    document.getElementById('air-hull-select').addEventListener('change', e => { appState.airHull = e.target.value; document.getElementById('input-air-name').value = AIR_HULLS[appState.airHull].name; renderAirDesigner(); });
     document.getElementById('btn-save-air').addEventListener('click', () => {
       const st = computeAirTemplate(appState.airHull, appState.airSlots, document.getElementById('input-air-name').value.trim());
       if (appState.xp < st.xpCost) { alert(`Нужно ★${st.xpCost} опыта!`); return; }
@@ -1107,12 +1132,13 @@
       const wrap = document.getElementById('air-prod-list'); wrap.innerHTML = '';
       appState.airTemplates.forEach(atpl => {
         const ap = appState.airProduction[atpl.id] || { factories: 0, progress: 0 };
+        const totalPlanes = appState.airFleet.filter(s => s.tplId === atpl.id).reduce((a, b) => a + (b.count || 50), 0);
         const row = document.createElement('div'); row.className = 'dock-row';
         row.innerHTML = `
           <div><b style="color:var(--hoi-cyan);">${atpl.name}</b> <small style="color:var(--hoi-muted);">(${atpl.hullId}•${atpl.ic})</small></div>
           <div style="display:flex; gap:4px; align-items:center;"><button class="hoi-btn a-min">-</button><span style="min-width:20px; text-align:center;">${ap.factories}</span><button class="hoi-btn a-pls">+</button></div>
           <div class="hoi-prog"><div class="hoi-prog-fill" id="apfill-${atpl.id}" style="background:#38bdf8;"></div><div class="hoi-prog-txt" id="aptext-${atpl.id}">0%</div></div>
-          <div style="text-align:right; color:var(--hoi-gold);">Звеньев: ${appState.airFleet.filter(s => s.tplId === atpl.id).length}</div>`;
+          <div style="text-align:right; color:var(--hoi-gold);">Самол.: ${totalPlanes}</div>`;
         row.querySelector('.a-min').onclick = () => { if (ap.factories > 0) { ap.factories--; renderAirProduction(); updatePrepHUD(); } };
         row.querySelector('.a-pls').onclick = () => {
           const used = (appState.gameMode === 'land' ? appState.rifleFactories : Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0))
@@ -1148,20 +1174,18 @@
     }
 
     function renderDesigner() {
+      if (appState.gameMode === 'air') return;
       const name = document.getElementById('input-template-name').value.trim();
       if (appState.gameMode === 'land') { renderLandDesigner(name); return; }
       const h = NAVAL_HULLS[appState.currentHull] || NAVAL_HULLS.DD;
       renderSlotStrip('top-slots', 't', h.topCount); renderSlotStrip('bottom-slots', 'b', h.botCount);
       document.getElementById('blueprint-svg').innerHTML = `<path d="M 40 60 Q 64 38 95 38 L 290 38 L 320 48 L 320 72 L 290 82 L 95 82 Q 64 82 40 60 Z" fill="#1c354c" stroke="#78beff" stroke-width="1.8"/>`;
-      const st = computeNavalTemplate(h.id, appState.currentSlots, name);
-      updateLedgerUI(st);
+      const st = computeNavalTemplate(h.id, appState.currentSlots, name); updateLedgerUI(st);
       document.getElementById('active-slot-name').textContent = appState.activeSlotKey.toUpperCase();
       const grid = document.getElementById('mod-picker-grid'); grid.innerHTML = '';
       Object.entries(NAVAL_MODULES).forEach(([id, m]) => {
-        const d = document.createElement('div'); d.className = 'mod-choice';
-        d.innerHTML = `<span>${m.name}</span><span style="color:var(--hoi-cyan);">★${m.xp}</span>`;
-        d.onclick = () => { appState.currentSlots[appState.activeSlotKey] = id; renderDesigner(); };
-        grid.appendChild(d);
+        const d = document.createElement('div'); d.className = 'mod-choice'; d.innerHTML = `<span>${m.name}</span><span style="color:var(--hoi-cyan);">★${m.xp}</span>`;
+        d.onclick = () => { appState.currentSlots[appState.activeSlotKey] = id; renderDesigner(); }; grid.appendChild(d);
       });
     }
 
@@ -1169,32 +1193,23 @@
       const supWrap = document.getElementById('div-support-slots'); supWrap.innerHTML = '';
       for (let i = 0; i < 4; i++) {
         const key = 's' + i, bId = appState.landSlots[key] || 'none', b = BATTALIONS[bId], locked = i === 3;
-        const d = document.createElement('div');
-        d.className = 'bat-slot' + (locked ? ' locked' : '') + (bId === 'none' ? ' empty' : '') + (appState.activeLandSlot === key ? ' active' : '');
-        d.textContent = locked ? '🔒' : b.short;
-        if (!locked) d.onclick = () => { appState.activeLandSlot = key; renderDesigner(); };
-        supWrap.appendChild(d);
+        const d = document.createElement('div'); d.className = 'bat-slot' + (locked?' locked':'') + (bId==='none'?' empty':'') + (appState.activeLandSlot===key?' active':'');
+        d.textContent = locked ? '🔒' : b.short; if (!locked) d.onclick = () => { appState.activeLandSlot = key; renderDesigner(); }; supWrap.appendChild(d);
       }
       const comWrap = document.getElementById('div-combat-slots'); comWrap.innerHTML = '';
       for (let i = 0; i < 12; i++) {
         const key = 'c' + i, bId = appState.landSlots[key] || 'none', b = BATTALIONS[bId], locked = i >= 9;
-        const d = document.createElement('div');
-        d.className = 'bat-slot' + (locked ? ' locked' : '') + (bId === 'none' ? ' empty' : '') + (appState.activeLandSlot === key ? ' active' : '');
-        d.textContent = locked ? '🔒' : b.short;
-        if (!locked) d.onclick = () => { appState.activeLandSlot = key; renderDesigner(); };
-        comWrap.appendChild(d);
+        const d = document.createElement('div'); d.className = 'bat-slot' + (locked?' locked':'') + (bId==='none'?' empty':'') + (appState.activeLandSlot===key?' active':'');
+        d.textContent = locked ? '🔒' : b.short; if (!locked) d.onclick = () => { appState.activeLandSlot = key; renderDesigner(); }; comWrap.appendChild(d);
       }
-      const st = computeLandTemplate(appState.landSlots, name || 'Новая дивизия');
-      updateLedgerUI(st);
+      const st = computeLandTemplate(appState.landSlots, name || 'Новая дивизия'); updateLedgerUI(st);
       const isSup = appState.activeLandSlot.startsWith('s');
       document.getElementById('active-slot-name').textContent = isSup ? 'ПОДДЕРЖКА' : 'БОЕВОЙ БАТ.';
       const grid = document.getElementById('mod-picker-grid'); grid.innerHTML = '';
       Object.entries(BATTALIONS).forEach(([id, b]) => {
         if (id !== 'none' && ((isSup && b.type !== 'support') || (!isSup && b.type !== 'combat'))) return;
-        const d = document.createElement('div'); d.className = 'mod-choice';
-        d.innerHTML = `<span>${b.name}</span><span style="color:var(--hoi-cyan);">★${b.xp}/${b.rifles}в</span>`;
-        d.onclick = () => { appState.landSlots[appState.activeLandSlot] = id; renderDesigner(); };
-        grid.appendChild(d);
+        const d = document.createElement('div'); d.className = 'mod-choice'; d.innerHTML = `<span>${b.name}</span><span style="color:var(--hoi-cyan);">★${b.xp}/${b.rifles}в</span>`;
+        d.onclick = () => { appState.landSlots[appState.activeLandSlot] = id; renderDesigner(); }; grid.appendChild(d);
       });
     }
 
@@ -1202,48 +1217,24 @@
       document.getElementById('save-xp-cost').textContent = st.xpCost;
       document.getElementById('design-ic-cost').textContent = appState.gameMode === 'land' ? `${st.manpower} чел / ${st.rifles} в.` : `${st.ic} IC`;
       document.getElementById('parchment-ledger').innerHTML = `
-        <div class="ledger-col"><div class="ledger-hdr">Базовые</div>
-          <div class="ledger-row"><span>Скор.:</span><span>${st.speed}</span></div>
-          <div class="ledger-row"><span>Дальн.:</span><span>${st.range}</span></div>
-          <div class="ledger-row"><span>HP:</span><span>${st.hp}</span></div>
-        </div>
-        <div class="ledger-col"><div class="ledger-hdr">Боевые</div>
-          <div class="ledger-row"><span>Пех.:</span><span>${st.lightAtk}</span></div>
-          <div class="ledger-row"><span>ПТ/Тяж.:</span><span>${st.heavyAtk}</span></div>
-          <div class="ledger-row"><span>Броня:</span><span>${st.armor}</span></div>
-        </div>
-        <div class="ledger-col"><div class="ledger-hdr">Ресурсы</div>
-          <div class="ledger-row"><span>Люди:</span><span>${st.manpower}</span></div>
-          <div class="ledger-row"><span>Винт.:</span><span>${st.rifles}</span></div>
-          <div class="ledger-row"><span>Опыт:</span><span>★${st.xpCost}</span></div>
-        </div>`;
+        <div class="ledger-col"><div class="ledger-hdr">Базовые</div><div class="ledger-row"><span>Скор.:</span><span>${st.speed}</span></div><div class="ledger-row"><span>Дальн.:</span><span>${st.range}</span></div><div class="ledger-row"><span>HP:</span><span>${st.hp}</span></div></div>
+        <div class="ledger-col"><div class="ledger-hdr">Боевые</div><div class="ledger-row"><span>Пех.:</span><span>${st.lightAtk}</span></div><div class="ledger-row"><span>ПТ/Тяж.:</span><span>${st.heavyAtk}</span></div><div class="ledger-row"><span>Броня:</span><span>${st.armor}</span></div></div>
+        <div class="ledger-col"><div class="ledger-hdr">Ресурсы</div><div class="ledger-row"><span>Люди:</span><span>${st.manpower}</span></div><div class="ledger-row"><span>Винт.:</span><span>${st.rifles}</span></div><div class="ledger-row"><span>Опыт:</span><span>★${st.xpCost}</span></div></div>`;
     }
 
     function renderSlotStrip(elId, prefix, openCount) {
       const wrap = document.getElementById(elId); wrap.innerHTML = '';
       for (let i = 0; i < 7; i++) {
         const key = prefix + i, locked = i >= openCount, modId = appState.currentSlots[key] || 'none', mod = NAVAL_MODULES[modId] || NAVAL_MODULES.none;
-        const div = document.createElement('div');
-        div.className = 'mod-slot' + (locked ? ' locked' : '') + (appState.activeSlotKey === key ? ' active' : '');
+        const div = document.createElement('div'); div.className = 'mod-slot' + (locked?' locked':'') + (appState.activeSlotKey===key?' active':'');
         div.innerHTML = locked ? '<span>🔒</span>' : `<span style="color:${modId==='none'?'#6b7682':'#7cc4ec'}; font-weight:700;">${mod.short}</span>${mod.tier?`<span class="tier">${mod.tier}</span>`:''}`;
-        if (!locked) div.onclick = () => { appState.activeSlotKey = key; renderDesigner(); };
-        wrap.appendChild(div);
+        if (!locked) div.onclick = () => { appState.activeSlotKey = key; renderDesigner(); }; wrap.appendChild(div);
       }
     }
 
-    document.getElementById('hull-select').addEventListener('change', e => {
-      if (appState.gameMode === 'land') return;
-      appState.currentHull = e.target.value; appState.currentSlots = {}; appState.activeSlotKey = 't0';
-      document.getElementById('input-template-name').value = NAVAL_HULLS[appState.currentHull].name; renderDesigner();
-    });
-    document.getElementById('btn-reset-design').addEventListener('click', () => {
-      if (appState.gameMode === 'land') appState.landSlots = {}; else appState.currentSlots = {}; renderDesigner();
-    });
-    document.getElementById('btn-auto-design').addEventListener('click', () => {
-      if (appState.gameMode === 'land') appState.landSlots = { s0: 'sup_recon', s1: 'sup_at', c0: 'vdv', c1: 'vdv', c2: 'inf', c3: 'art' };
-      else appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', t2: 'depth_charge', b0: 'engine_1', b1: 'radar' };
-      renderDesigner();
-    });
+    document.getElementById('hull-select').addEventListener('change', e => { if (appState.gameMode === 'land') return; appState.currentHull = e.target.value; appState.currentSlots = {}; appState.activeSlotKey = 't0'; document.getElementById('input-template-name').value = NAVAL_HULLS[appState.currentHull].name; renderDesigner(); });
+    document.getElementById('btn-reset-design').addEventListener('click', () => { if (appState.gameMode === 'land') appState.landSlots = {}; else appState.currentSlots = {}; renderDesigner(); });
+    document.getElementById('btn-auto-design').addEventListener('click', () => { if (appState.gameMode === 'land') appState.landSlots = { s0: 'sup_recon', s1: 'sup_at', c0: 'vdv', c1: 'vdv', c2: 'inf', c3: 'art' }; else appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', t2: 'depth_charge', b0: 'engine_1', b1: 'radar' }; renderDesigner(); });
     document.getElementById('btn-save-template').addEventListener('click', () => {
       const name = document.getElementById('input-template-name').value.trim();
       const st = appState.gameMode === 'land' ? computeLandTemplate(appState.landSlots, name) : computeNavalTemplate(appState.currentHull, appState.currentSlots, name);
@@ -1264,13 +1255,7 @@
     function renderGearProduction() {
       if (appState.gameMode !== 'land') return;
       const wrap = document.getElementById('gear-lines-list');
-      wrap.innerHTML = `
-        <div class="dock-row">
-          <div><b style="color:#fbbf24;">Винтовки</b><div style="font-size:10px;color:var(--hoi-muted);">+32/с за завод</div></div>
-          <div style="display:flex;gap:4px;align-items:center;"><button class="hoi-btn" id="rf-min">-</button><span style="min-width:24px;text-align:center;">${appState.rifleFactories}</span><button class="hoi-btn" id="rf-pls">+</button></div>
-          <div style="color:#a3e635;font-weight:700;">Склад: <span id="rf-stock">${Math.floor(appState.rifles)}</span></div>
-          <div></div>
-        </div>`;
+      wrap.innerHTML = `<div class="dock-row"><div><b style="color:#fbbf24;">Винтовки</b><div style="font-size:10px;color:var(--hoi-muted);">+32/с за завод</div></div><div style="display:flex;gap:4px;align-items:center;"><button class="hoi-btn" id="rf-min">-</button><span style="min-width:24px;text-align:center;">${appState.rifleFactories}</span><button class="hoi-btn" id="rf-pls">+</button></div><div style="color:#a3e635;font-weight:700;">Склад: <span id="rf-stock">${Math.floor(appState.rifles)}</span></div><div></div></div>`;
       document.getElementById('rf-min').onclick = () => { if (appState.rifleFactories > 0) { appState.rifleFactories--; renderGearProduction(); updatePrepHUD(); } };
       document.getElementById('rf-pls').onclick = () => {
         const used = appState.rifleFactories + Object.values(appState.airProduction).reduce((a, b) => a + b.factories, 0);
@@ -1284,18 +1269,10 @@
         const prod = appState.production[tpl.id] || { dockyards: 0, progress: 0, training: false };
         const row = document.createElement('div'); row.className = 'dock-row';
         if (appState.gameMode === 'land') {
-          row.innerHTML = `
-            <div><b style="color:var(--hoi-gold);">${tpl.name}</b><div style="font-size:10px;color:var(--hoi-muted);">${tpl.manpower}ч • ${tpl.rifles}в</div></div>
-            <button class="hoi-btn hoi-btn-green btn-train" ${prod.training ? 'disabled' : ''}>${prod.training ? 'Обуч...' : 'Обучить'}</button>
-            <div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div>
-            <div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
+          row.innerHTML = `<div><b style="color:var(--hoi-gold);">${tpl.name}</b><div style="font-size:10px;color:var(--hoi-muted);">${tpl.manpower}ч • ${tpl.rifles}в</div></div><button class="hoi-btn hoi-btn-green btn-train" ${prod.training ? 'disabled' : ''}>${prod.training ? 'Обуч...' : 'Обучить'}</button><div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div><div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
           row.querySelector('.btn-train').onclick = () => trainLandDivision(tpl);
         } else {
-          row.innerHTML = `
-            <div><b style="color:var(--hoi-gold);">${tpl.name}</b> <small style="color:var(--hoi-muted);">(${tpl.hullId}•${tpl.ic})</small></div>
-            <div style="display:flex; gap:4px; align-items:center;"><button class="hoi-btn d-min">-</button><span style="min-width:20px; text-align:center;">${prod.dockyards}</span><button class="hoi-btn d-pls">+</button></div>
-            <div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div>
-            <div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
+          row.innerHTML = `<div><b style="color:var(--hoi-gold);">${tpl.name}</b> <small style="color:var(--hoi-muted);">(${tpl.hullId}•${tpl.ic})</small></div><div style="display:flex; gap:4px; align-items:center;"><button class="hoi-btn d-min">-</button><span style="min-width:20px; text-align:center;">${prod.dockyards}</span><button class="hoi-btn d-pls">+</button></div><div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div><div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
           row.querySelector('.d-min').onclick = () => assignDockyard(tpl.id, -1);
           row.querySelector('.d-pls').onclick = () => assignDockyard(tpl.id, 1);
         }
@@ -1307,14 +1284,12 @@
       if (appState.manpower < tpl.manpower) { alert(`Нужно ${tpl.manpower} людей!`); return; }
       if (appState.rifles < tpl.rifles) { alert(`Нужно ${tpl.rifles} винтовок!`); return; }
       appState.manpower -= tpl.manpower; appState.rifles -= tpl.rifles;
-      appState.production[tpl.id].training = true; appState.production[tpl.id].progress = 0;
-      renderDockyards(); updatePrepHUD();
+      appState.production[tpl.id].training = true; appState.production[tpl.id].progress = 0; renderDockyards(); updatePrepHUD();
     }
 
     function assignDockyard(id, delta) {
       const used = Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0) + Object.values(appState.airProduction).reduce((a, b) => a + b.factories, 0);
-      const prod = appState.production[id];
-      if (!prod || (delta > 0 && used >= appState.totalDockyards) || (delta < 0 && prod.dockyards <= 0)) return;
+      const prod = appState.production[id]; if (!prod || (delta > 0 && used >= appState.totalDockyards) || (delta < 0 && prod.dockyards <= 0)) return;
       prod.dockyards += delta; renderDockyards(); updatePrepHUD();
     }
 
@@ -1336,26 +1311,29 @@
 
     function renderPrepFleet() {
       const wrap = document.getElementById('prep-fleet-list');
-      document.getElementById('fleet-count-badge').textContent = appState.fleet.length + ' + ' + appState.airFleet.length + ' ав.';
+      const totalPlanes = appState.airFleet.reduce((a, b) => a + (b.count || 50), 0);
+      document.getElementById('fleet-count-badge').textContent = (appState.gameMode === 'air' ? '' : appState.fleet.length + ' + ') + totalPlanes + ' самол.';
       wrap.innerHTML = '';
       appState.fleet.forEach((s, idx) => {
-        const div = document.createElement('div');
-        div.style.cssText = 'background:#171c22; border:1px solid #353e48; border-left:3px solid var(--hoi-cyan); padding:4px 7px;';
-        div.innerHTML = `<b>${s.name} #${idx+1}</b><div style="color:var(--hoi-muted); font-size:10px;">${s.hullId} • HP ${s.hp}</div>`;
-        wrap.appendChild(div);
+        const div = document.createElement('div'); div.style.cssText = 'background:#171c22; border:1px solid #353e48; border-left:3px solid var(--hoi-cyan); padding:4px 7px;';
+        div.innerHTML = `<b>${s.name} #${idx+1}</b><div style="color:var(--hoi-muted); font-size:10px;">${s.hullId} • HP ${s.hp}</div>`; wrap.appendChild(div);
       });
-      appState.airFleet.forEach((a, idx) => {
-        const div = document.createElement('div');
-        div.style.cssText = 'background:#171c22; border:1px solid #353e48; border-left:3px solid #d7b66b; padding:4px 7px;';
-        div.innerHTML = `<b>✈ ${a.name} #${idx+1}</b><div style="color:var(--hoi-muted); font-size:10px;">${a.hullId} • В:${a.airAtk} З:${a.groundAtk} М:${a.navalAtk}</div>`;
-        wrap.appendChild(div);
+      // Group air wings by template for clean outliner display
+      const airGrouped = {};
+      appState.airFleet.forEach(a => {
+        if (!airGrouped[a.name]) airGrouped[a.name] = { name: a.name, hullId: a.hullId, total: 0 };
+        airGrouped[a.name].total += (a.count || 50);
+      });
+      Object.values(airGrouped).forEach(g => {
+        const div = document.createElement('div'); div.style.cssText = 'background:#171c22; border:1px solid #353e48; border-left:3px solid #d7b66b; padding:4px 7px;';
+        div.innerHTML = `<b>✈ ${g.name}</b><div style="color:var(--hoi-gold); font-size:10px;">${g.hullId} • ${g.total} машин</div>`; wrap.appendChild(div);
       });
     }
 
     async function triggerPlayerReady() {
       if (appState.playerReady) return;
-      if (appState.fleet.length === 0) appState.fleet.push(JSON.parse(JSON.stringify(appState.templates[0])), JSON.parse(JSON.stringify(appState.templates[1])));
-      if (appState.airFleet.length === 0) appState.airFleet.push(JSON.parse(JSON.stringify(appState.airTemplates[0])));
+      if (appState.gameMode !== 'air' && appState.fleet.length === 0) appState.fleet.push(JSON.parse(JSON.stringify(appState.templates[0])), JSON.parse(JSON.stringify(appState.templates[1])));
+      if (appState.airFleet.length === 0) appState.airFleet.push({ ...JSON.parse(JSON.stringify(appState.airTemplates[0])), count: 50 });
       appState.playerReady = true; document.getElementById('btn-ready-battle').disabled = true;
       if (net.mode === 'demo') { appState.opponentReady = true; launchBattlePhase(); }
       else if (net.db) {
@@ -1398,21 +1376,38 @@
     }
 
     function spawnAirSquadron(templates, team, startX) {
-      return templates.map((a, i) => ({
-        id: 'plane_' + team + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-        team, name: a.name, hullId: a.hullId,
-        maxHp: a.hp, hp: a.hp, speed: a.speed * 2.2,
-        airAtk: a.airAtk, groundAtk: a.groundAtk, navalAtk: a.navalAtk,
-        x: startX, y: 400 + i * 160, angle: team === 'ally' || team === 'host' ? 0 : Math.PI,
-        cd: 1.0, alive: true
-      }));
+      const speedMult = appState.researched.has('jet_eng') && team === myTeamId() ? 1.3 : 1.0;
+      const atkMult = appState.researched.has('cannons_20') && team === myTeamId() ? 1.35 : 1.0;
+      const hpMult = appState.researched.has('self_seal') && team === myTeamId() ? 1.3 : 1.0;
+      const rangeBonus = appState.researched.has('radar_aim') && team === myTeamId() ? 45 : 0;
+
+      const spawned = [];
+      // Each wing (50 planes) spawns 5 visual flights (1 flight = 10 planes) so 1000 planes = 100 smooth 60fps aircraft!
+      templates.forEach((a, wIdx) => {
+        const visualFlights = Math.max(1, Math.min(5, Math.ceil((a.count || 50) / 10)));
+        const planesPerFlight = Math.round((a.count || 50) / visualFlights);
+        for (let f = 0; f < visualFlights; f++) {
+          spawned.push({
+            id: 'plane_' + team + '_' + wIdx + '_' + f,
+            team, name: a.name, hullId: a.hullId, count: planesPerFlight,
+            maxHp: a.hp * hpMult, hp: a.hp * hpMult, speed: a.speed * 2.3 * speedMult,
+            airAtk: a.airAtk * atkMult, groundAtk: a.groundAtk, navalAtk: a.navalAtk,
+            range: 140 + rangeBonus,
+            x: startX + (Math.random() - 0.5) * 260,
+            y: 160 + Math.random() * (WORLD_H - 320),
+            angle: team === 'ally' || team === 'host' ? 0 : Math.PI,
+            cd: Math.random() * 1.2, alive: true
+          });
+        }
+      });
+      return spawned;
     }
 
     async function launchBattlePhase() {
       clearInterval(prepInterval); appState.phase = 'battle'; appState.pickingDropPoint = false; closeDrawers();
       document.getElementById('prep-outliner').style.display = 'none';
       document.getElementById('btn-pick-drop').style.display = 'none';
-      document.getElementById('battle-controls-bar').style.display = 'flex';
+      document.getElementById('battle-controls-bar').style.display = appState.gameMode === 'air' ? 'none' : 'flex';
       document.getElementById('hud-bottom').style.display = 'flex';
 
       let allyT = appState.fleet, enemyT = [], allyAir = appState.airFleet, enemyAir = [];
@@ -1437,12 +1432,12 @@
 
       if (net.mode === 'online' && net.role === 'guest') {
         battle.ships = [...spawnSquadron(enemyT, 'host', 420, WORLD_H/2, 0, dropPt), ...spawnSquadron(allyT, 'guest', WORLD_W-420, WORLD_H/2, Math.PI, null)];
-        battle.planes = [...spawnAirSquadron(enemyAir, 'host', 250), ...spawnAirSquadron(allyAir, 'guest', WORLD_W-250)];
+        battle.planes = [...spawnAirSquadron(enemyAir, 'host', 300), ...spawnAirSquadron(allyAir, 'guest', WORLD_W-300)];
         setupGuestSync();
       } else {
         const mT = net.mode === 'online' ? 'host' : 'ally', oT = net.mode === 'online' ? 'guest' : 'enemy';
         battle.ships = [...spawnSquadron(allyT, mT, 420, WORLD_H/2, 0, dropPt), ...spawnSquadron(enemyT, oT, WORLD_W-420, WORLD_H/2, Math.PI, null)];
-        battle.planes = [...spawnAirSquadron(allyAir, mT, 250), ...spawnAirSquadron(enemyAir, oT, WORLD_W-250)];
+        battle.planes = [...spawnAirSquadron(allyAir, mT, 300), ...spawnAirSquadron(enemyAir, oT, WORLD_W-300)];
         if (net.mode === 'online') setupHostSync();
       }
       if (dropPt) {
@@ -1468,7 +1463,7 @@
       net.lastSyncAt = now;
       net.db.ref(`rooms/${net.roomCode}/snapshot`).set({
         ships: battle.ships.map(s => ({ id: s.id, x: Math.round(s.x), y: Math.round(s.y), a: +s.angle.toFixed(2), hp: Math.round(s.hp), org: Math.round(s.org), alive: s.alive, dd: Math.round(s.dmgDealt) })),
-        planes: battle.planes.map(p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), angle: +p.angle.toFixed(2), team: p.team, hullId: p.hullId, alive: p.alive })),
+        planes: battle.planes.slice(0, 80).map(p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), angle: +p.angle.toFixed(2), team: p.team, hullId: p.hullId, alive: p.alive, count: p.count })),
         smokes: battle.smokes.map(sm => ({ x: Math.round(sm.x), y: Math.round(sm.y), r: Math.round(sm.r), life: +sm.life.toFixed(1) })),
         torps: battle.torpedoes.map(t => ({ x: Math.round(t.x), y: Math.round(t.y), angle: +t.angle.toFixed(2) })),
         projs: battle.projectiles.slice(0, 30).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy), heavy: p.heavy }))
@@ -1522,20 +1517,25 @@
         const enemyUnits = battle.ships.filter(es => es.team !== pl.team && es.alive);
 
         let tgt = null;
-        if (pl.hullId === 'FTR' && enemyPlanes.length > 0) tgt = enemyPlanes[0];
-        else if (enemyUnits.length > 0) tgt = enemyUnits[Math.floor(Math.random() * enemyUnits.length) % enemyUnits.length];
-        else if (enemyPlanes.length > 0) tgt = enemyPlanes[0];
+        if (pl.hullId === 'FTR' && enemyPlanes.length > 0) {
+          tgt = enemyPlanes.reduce((best, cur) => Math.hypot(cur.x-pl.x,cur.y-pl.y) < Math.hypot(best.x-pl.x,best.y-pl.y) ? cur : best, enemyPlanes[0]);
+        } else if (enemyUnits.length > 0) {
+          tgt = enemyUnits[0];
+        } else if (enemyPlanes.length > 0) {
+          tgt = enemyPlanes[0];
+        }
 
         if (tgt) {
           const ang = Math.atan2(tgt.y - pl.y, tgt.x - pl.x);
           let diff = ang - pl.angle; while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
-          pl.angle += Math.max(-2.6*dt, Math.min(2.6*dt, diff));
+          pl.angle += Math.max(-2.8*dt, Math.min(2.8*dt, diff));
           const d = Math.hypot(tgt.x - pl.x, tgt.y - pl.y);
-          if (d < 130 && pl.cd <= 0) {
-            pl.cd = 1.6;
+          if (d < pl.range && pl.cd <= 0) {
+            pl.cd = 1.3;
             if (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV') {
               tgt.hp -= pl.airAtk;
-              if (tgt.hp <= 0) { tgt.alive = false; battle.explosions.push({ x: tgt.x, y: tgt.y, r: 22, life: 0.45 }); }
+              battle.projectiles.push({ x: pl.x, y: pl.y, vx: Math.cos(pl.angle)*700, vy: Math.sin(pl.angle)*700, heavy: false, life: 0.15, visualOnly: true });
+              if (tgt.hp <= 0) { tgt.alive = false; battle.explosions.push({ x: tgt.x, y: tgt.y, r: 24, life: 0.45 }); }
             } else {
               const dmg = appState.gameMode === 'land' ? pl.groundAtk : pl.navalAtk;
               tgt.hp = Math.max(0, tgt.hp - dmg);
@@ -1601,19 +1601,21 @@
       for (let i = battle.projectiles.length - 1; i >= 0; i--) {
         const p = battle.projectiles[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt;
         let hit = false;
-        for (const s of battle.ships) {
-          if (!s.alive || s.team === p.team) continue;
-          if (Math.hypot(s.x - p.x, s.y - p.y) <= s.length * 0.55) {
-            let dmg = p.piercing < s.armor ? p.dmg * 0.3 : p.dmg;
-            if (appState.gameMode === 'land' && isInCover(s.x, s.y)) dmg *= 0.65;
-            s.hp = Math.max(0, s.hp - dmg); s.org = Math.max(0, s.org - (dmg/s.maxHp)*55);
-            const ow = battle.ships.find(x => x.id === p.ownerId); if (ow) ow.dmgDealt += dmg;
-            if (s.hp <= 0) { s.alive = false; battle.explosions.push({ x: s.x, y: s.y, r: 42, life: 0.8 }); }
-            else battle.explosions.push({ x: p.x, y: p.y, r: 12, life: 0.3 });
-            hit = true; break;
+        if (!p.visualOnly) {
+          for (const s of battle.ships) {
+            if (!s.alive || s.team === p.team) continue;
+            if (Math.hypot(s.x - p.x, s.y - p.y) <= s.length * 0.55) {
+              let dmg = p.piercing < s.armor ? p.dmg * 0.3 : p.dmg;
+              if (appState.gameMode === 'land' && isInCover(s.x, s.y)) dmg *= 0.65;
+              s.hp = Math.max(0, s.hp - dmg); s.org = Math.max(0, s.org - (dmg/s.maxHp)*55);
+              const ow = battle.ships.find(x => x.id === p.ownerId); if (ow) ow.dmgDealt += dmg;
+              if (s.hp <= 0) { s.alive = false; battle.explosions.push({ x: s.x, y: s.y, r: 42, life: 0.8 }); }
+              else battle.explosions.push({ x: p.x, y: p.y, r: 12, life: 0.3 });
+              hit = true; break;
+            }
           }
         }
-        if (hit || p.life <= 0) { if (!hit) battle.splashes.push({ x: p.x, y: p.y, r: 8, life: 0.4 }); battle.projectiles.splice(i, 1); }
+        if (hit || p.life <= 0) { if (!hit && !p.visualOnly) battle.splashes.push({ x: p.x, y: p.y, r: 8, life: 0.4 }); battle.projectiles.splice(i, 1); }
       }
 
       for (let i = battle.torpedoes.length - 1; i >= 0; i--) {
@@ -1645,7 +1647,20 @@
     }
 
     function checkBattleOutcome() {
-      const m = myTeamId(), myAlive = battle.ships.filter(s => s.team === m && s.alive), opAlive = battle.ships.filter(s => s.team !== m && s.alive);
+      const m = myTeamId();
+      if (appState.gameMode === 'air') {
+        const myP = battle.planes.filter(p => p.team === m && p.alive).length;
+        const opP = battle.planes.filter(p => p.team !== m && p.alive).length;
+        if (myP === 0 || opP === 0) {
+          battle.running = false;
+          const win = myP > 0;
+          const gained = win ? 140 : 50;
+          awardProfileXP(gained, win);
+          showVictoryScreen(win, gained);
+        }
+        return;
+      }
+      const myAlive = battle.ships.filter(s => s.team === m && s.alive), opAlive = battle.ships.filter(s => s.team !== m && s.alive);
       if (myAlive.length === 0 || opAlive.length === 0) {
         battle.running = false;
         const win = myAlive.length > 0;
@@ -1658,20 +1673,30 @@
     function showVictoryScreen(win, gainedXP) {
       document.getElementById('gameover-title').textContent = win ? 'VICTORY' : 'DEFEAT';
       document.getElementById('gameover-title').style.color = win ? '#ffffff' : '#ef4444';
-      const m = myTeamId(), myS = battle.ships.filter(s => s.team === m), opS = battle.ships.filter(s => s.team !== m);
-      const classes = appState.gameMode === 'land' ? ['ARM', 'VDV', 'INF'] : ['BB', 'CA', 'CL', 'DD'];
-      const renderCol = (elId, list, col) => {
-        const el = document.getElementById(elId); el.innerHTML = '';
-        classes.forEach(c => {
-          const g = list.filter(s => s.hullId === c); if (!g.length) return;
-          const dmg = Math.round(g.reduce((a,b) => a + b.dmgDealt, 0)), aliveCnt = g.filter(s => s.alive).length;
-          const row = document.createElement('div'); row.className = 'victory-ship-row' + ((c==='BB'||c==='ARM')&&aliveCnt>0?' mvp':'');
-          row.innerHTML = `<div><span style="display:inline-block;width:14px;height:10px;background:${col};border:1px solid #fff;margin-right:6px;"></span><b>${c} (${aliveCnt}/${g.length})</b></div><span style="color:#d7b66b;font-weight:700;">Урон: ${dmg}</span>`;
-          el.appendChild(row);
-        });
-      };
-      renderCol('victory-left-col', myS, '#2563eb'); renderCol('victory-right-col', opS, '#dc2626');
-      document.getElementById('victory-top-counts').innerHTML = `<span>НАШИ СИЛЫ: ${myS.filter(s=>s.alive).length}/${myS.length}</span><span>ВРАГ: ${opS.filter(s=>s.alive).length}/${opS.length}</span>`;
+      const m = myTeamId();
+      if (appState.gameMode === 'air') {
+        const myP = battle.planes.filter(p => p.team === m), opP = battle.planes.filter(p => p.team !== m);
+        const myC = myP.filter(p => p.alive).reduce((a, b) => a + (b.count || 10), 0);
+        const opC = opP.filter(p => p.alive).reduce((a, b) => a + (b.count || 10), 0);
+        document.getElementById('victory-left-col').innerHTML = `<div class="victory-ship-row mvp"><b>НАШИ ВВС</b><span style="color:#d7b66b">В строю: ${myC} самол.</span></div>`;
+        document.getElementById('victory-right-col').innerHTML = `<div class="victory-ship-row"><b>ВВС ВРАГА</b><span style="color:#d7b66b">В строю: ${opC} самол.</span></div>`;
+        document.getElementById('victory-top-counts').innerHTML = `<span>НАШИ ВВС: ${myC}</span><span>ВРАГ: ${opC}</span>`;
+      } else {
+        const myS = battle.ships.filter(s => s.team === m), opS = battle.ships.filter(s => s.team !== m);
+        const classes = appState.gameMode === 'land' ? ['ARM', 'VDV', 'INF'] : ['BB', 'CA', 'CL', 'DD'];
+        const renderCol = (elId, list, col) => {
+          const el = document.getElementById(elId); el.innerHTML = '';
+          classes.forEach(c => {
+            const g = list.filter(s => s.hullId === c); if (!g.length) return;
+            const dmg = Math.round(g.reduce((a,b) => a + b.dmgDealt, 0)), aliveCnt = g.filter(s => s.alive).length;
+            const row = document.createElement('div'); row.className = 'victory-ship-row' + ((c==='BB'||c==='ARM')&&aliveCnt>0?' mvp':'');
+            row.innerHTML = `<div><span style="display:inline-block;width:14px;height:10px;background:${col};border:1px solid #fff;margin-right:6px;"></span><b>${c} (${aliveCnt}/${g.length})</b></div><span style="color:#d7b66b;font-weight:700;">Урон: ${dmg}</span>`;
+            el.appendChild(row);
+          });
+        };
+        renderCol('victory-left-col', myS, '#2563eb'); renderCol('victory-right-col', opS, '#dc2626');
+        document.getElementById('victory-top-counts').innerHTML = `<span>НАШИ СИЛЫ: ${myS.filter(s=>s.alive).length}/${myS.length}</span><span>ВРАГ: ${opS.filter(s=>s.alive).length}/${opS.length}</span>`;
+      }
       document.getElementById('gameover-stats').textContent = (win ? 'Победа! ' : 'Поражение. ') + `Начислено в профиль: +${gainedXP} XP`;
       document.getElementById('modal-gameover').classList.add('active');
     }
@@ -1698,10 +1723,74 @@
 
     function screenToWorld(sx, sy) { return { x: (sx - canvas.width/2)/battle.camera.zoom + battle.camera.x, y: (sy - canvas.height/2)/battle.camera.zoom + battle.camera.y }; }
 
+    // DETAILED TOP-DOWN AIRCRAFT TEXTURE RENDERER (NOT TRIANGLES!)
+    function drawAircraftTexture(pl, isMine) {
+      ctx.save();
+      ctx.translate(pl.x, pl.y);
+      ctx.rotate(pl.angle);
+
+      const mainCol = isMine ? '#3b82f6' : '#dc2626';
+      const darkCol = isMine ? '#1e3a8a' : '#7f1d1d';
+      const wingTrim = isMine ? '#93c5fd' : '#fca5a5';
+
+      // Shadow below aircraft
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(-4, 14, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Contrails
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(-36, -10); ctx.moveTo(-12, 10); ctx.lineTo(-36, 10); ctx.stroke();
+
+      if (pl.hullId === 'NAV') {
+        // Heavy 4-engine Bomber
+        ctx.fillStyle = darkCol; ctx.strokeStyle = wingTrim; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(22, 0); ctx.lineTo(14, 4); ctx.lineTo(-18, 4); ctx.lineTo(-22, 0); ctx.lineTo(-18, -4); ctx.lineTo(14, -4); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Wide Wings + 4 engines
+        ctx.fillStyle = mainCol;
+        ctx.fillRect(-4, -26, 10, 52); ctx.strokeRect(-4, -26, 10, 52);
+        [-18, -10, 10, 18].forEach(wy => { ctx.fillStyle = '#111827'; ctx.fillRect(4, wy - 2, 5, 4); });
+        // Tail
+        ctx.fillStyle = mainCol; ctx.fillRect(-20, -10, 5, 20);
+      } else if (pl.hullId === 'CAS') {
+        // Armored Ground Attacker with underwing pylons
+        ctx.fillStyle = darkCol; ctx.strokeStyle = wingTrim; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(18, 0); ctx.lineTo(6, 3); ctx.lineTo(-14, 2.5); ctx.lineTo(-16, 0); ctx.lineTo(-14, -2.5); ctx.lineTo(6, -3); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = mainCol;
+        ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(-2, -19); ctx.lineTo(-8, -17); ctx.lineTo(-4, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(-2, 19); ctx.lineTo(-8, 17); ctx.lineTo(-4, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillRect(-15, -7, 4, 14);
+        // Canopy
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(2, -1.8, 7, 3.6);
+      } else {
+        // FTR Swept-Wing Fighter
+        ctx.fillStyle = mainCol; ctx.strokeStyle = wingTrim; ctx.lineWidth = 1.2;
+        // Fuselage
+        ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(5, 2.5); ctx.lineTo(-14, 2); ctx.lineTo(-16, 0); ctx.lineTo(-14, -2); ctx.lineTo(5, -2.5); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Swept wings
+        ctx.beginPath(); ctx.moveTo(5, -2); ctx.lineTo(-5, -16); ctx.lineTo(-9, -15); ctx.lineTo(-3, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(-5, 16); ctx.lineTo(-9, 15); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Tailplane
+        ctx.beginPath(); ctx.moveTo(-10, -1); ctx.lineTo(-15, -7); ctx.lineTo(-16, -6); ctx.lineTo(-13, 0); ctx.lineTo(-16, 6); ctx.lineTo(-15, 7); ctx.lineTo(-10, 1); ctx.closePath(); ctx.fill();
+        // Glass canopy
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(3, -1.5, 6, 3);
+      }
+      ctx.restore();
+    }
+
     function renderMapCanvas() {
       if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
       if (appState.gameMode === 'land') { ctx.fillStyle = '#333d2e'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-      else {
+      else if (appState.gameMode === 'air') {
+        const skyGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        skyGrad.addColorStop(0, '#1e3a5f'); skyGrad.addColorStop(0.5, '#2b5278'); skyGrad.addColorStop(1, '#152840');
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      } else {
         const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         bgGrad.addColorStop(0, '#5a6878'); bgGrad.addColorStop(0.5, '#465464'); bgGrad.addColorStop(1, '#323e4b');
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1725,6 +1814,11 @@
           ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.strokeRect(z.x, z.y, z.w, z.h);
           ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.font = 'bold 16px monospace'; ctx.fillText(z.label, z.x + 12, z.y + 24);
         });
+      } else if (appState.gameMode === 'air') {
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc(200 + i * 180, 250 + (i % 3) * 420, 85, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(220,235,255,0.22)'; ctx.font = 'bold 28px monospace';
+        ctx.fillText('ВОЗДУШНОЕ ПРОСТРАНСТВО // ЭШЕЛОН 6000м', 880, 240);
       } else {
         ctx.fillStyle = 'rgba(220,230,240,0.16)'; ctx.font = 'bold 26px monospace';
         ctx.fillText('СЕВЕРНОЕ МОРЕ', 340, 260); ctx.fillText('ЛА-МАНШ', 1140, 780); ctx.fillText('АТЛАНТИЧЕСКИЙ ОКЕАН', 1750, 320);
@@ -1734,8 +1828,7 @@
       if (appState.phase === 'prep' && appState.mapId === 'gostomel' && net.role === 'host') {
         const dp = appState.dropPoint;
         ctx.strokeStyle = '#d7b66b'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.arc(dp.x, dp.y, 90, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, 90, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(215, 182, 107, 0.14)'; ctx.fill();
         ctx.fillStyle = '#d7b66b'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
         ctx.fillText('ТОЧКА ВЫСАДКИ ДЕСАНТА', dp.x, dp.y - 98);
@@ -1774,13 +1867,8 @@
         }
       });
 
-      battle.planes.forEach(pl => {
-        if (!pl.alive) return;
-        ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle);
-        ctx.fillStyle = pl.team === mine ? '#38bdf8' : '#f87171';
-        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-6, 12); ctx.lineTo(-3, 0); ctx.lineTo(-6, -12); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      });
+      // DETAILED AIRCRAFT TEXTURES
+      battle.planes.forEach(pl => { if (pl.alive) drawAircraftTexture(pl, pl.team === mine); });
 
       battle.parachutes.forEach(p => {
         ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = 'rgba(226,232,240,0.85)';
@@ -1798,11 +1886,14 @@
       battle.floatingTexts.forEach(ft => { ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); });
 
       if (appState.phase === 'battle') {
-        const myA = battle.ships.filter(s => s.team === mine && s.alive), opA = battle.ships.filter(s => s.team !== mine && s.alive);
-        if (myA.length && opA.length) {
-          const cx = (myA.reduce((a,b)=>a+b.x,0)/myA.length + opA.reduce((a,b)=>a+b.x,0)/opA.length)/2;
-          const cy = (myA.reduce((a,b)=>a+b.y,0)/myA.length + opA.reduce((a,b)=>a+b.y,0)/opA.length)/2;
-          const ratio = myA.reduce((a,b)=>a+b.hp,0) / (myA.reduce((a,b)=>a+b.hp,0) + opA.reduce((a,b)=>a+b.hp,0));
+        const myList = appState.gameMode === 'air' ? battle.planes.filter(p => p.team === mine && p.alive) : battle.ships.filter(s => s.team === mine && s.alive);
+        const opList = appState.gameMode === 'air' ? battle.planes.filter(p => p.team !== mine && p.alive) : battle.ships.filter(s => s.team !== mine && s.alive);
+        if (myList.length && opList.length) {
+          const cx = (myList.reduce((a,b)=>a+b.x,0)/myList.length + opList.reduce((a,b)=>a+b.x,0)/opList.length)/2;
+          const cy = (myList.reduce((a,b)=>a+b.y,0)/myList.length + opList.reduce((a,b)=>a+b.y,0)/opList.length)/2;
+          const myCnt = appState.gameMode === 'air' ? myList.reduce((a,b)=>a+(b.count||10),0) : myList.length;
+          const opCnt = appState.gameMode === 'air' ? opList.reduce((a,b)=>a+(b.count||10),0) : opList.length;
+          const ratio = myCnt / (myCnt + opCnt);
           ctx.save(); ctx.translate(cx, cy);
           ctx.fillStyle = '#14191f'; ctx.fillRect(-72, -18, 144, 14);
           ctx.fillStyle = '#3b6ca8'; ctx.fillRect(-70, -16, 140*ratio, 10);
@@ -1810,7 +1901,7 @@
           ctx.fillStyle = '#1f4f28'; ctx.fillRect(-72, -2, 68, 22); ctx.fillStyle = '#6b2020'; ctx.fillRect(4, -2, 68, 22);
           ctx.strokeStyle = '#8d7443'; ctx.strokeRect(-72, -2, 68, 22); ctx.strokeRect(4, -2, 68, 22);
           ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-          ctx.fillText(myA.length, -38, 13); ctx.fillText(opA.length, 38, 13);
+          ctx.fillText(myCnt, -38, 13); ctx.fillText(opCnt, 38, 13);
           ctx.restore();
         }
       }
@@ -1830,8 +1921,7 @@
         if (appState.phase === 'prep' && appState.pickingDropPoint && appState.mapId === 'gostomel' && net.role === 'host') {
           const wp = screenToWorld(e.clientX, e.clientY);
           appState.dropPoint = { x: Math.max(200, Math.min(WORLD_W-200, wp.x)), y: Math.max(200, Math.min(WORLD_H-200, wp.y)) };
-          appState.pickingDropPoint = false; document.getElementById('btn-pick-drop').classList.remove('active');
-          return;
+          appState.pickingDropPoint = false; document.getElementById('btn-pick-drop').classList.remove('active'); return;
         }
         battle.mouse.downL = true; battle.mouse.dragStart = { x: e.clientX, y: e.clientY };
       } else if (e.button === 2) { battle.mouse.downR = true; battle.mouse.rDragStart = { x: e.clientX, y: e.clientY }; battle.mouse.isPanning = false; }
@@ -1870,12 +1960,8 @@
     });
 
     canvas.addEventListener('touchstart', e => {
-      if (e.touches.length === 1) {
-        battle.touch.active = true; battle.touch.moved = false;
-        battle.touch.startX = battle.touch.lastX = e.touches[0].clientX; battle.touch.startY = battle.touch.lastY = e.touches[0].clientY;
-      } else if (e.touches.length === 2) {
-        battle.touch.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      }
+      if (e.touches.length === 1) { battle.touch.active = true; battle.touch.moved = false; battle.touch.startX = battle.touch.lastX = e.touches[0].clientX; battle.touch.startY = battle.touch.lastY = e.touches[0].clientY; }
+      else if (e.touches.length === 2) { battle.touch.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
     }, { passive: false });
     canvas.addEventListener('touchmove', e => {
       e.preventDefault();
@@ -1923,6 +2009,10 @@
 
     function buildBattleHUD() {
       const m = myTeamId(), wrap = document.getElementById('hud-bottom'); wrap.innerHTML = '';
+      if (appState.gameMode === 'air') {
+        wrap.innerHTML = `<div style="padding:6px 12px; font-weight:700; color:var(--hoi-cyan);">ВОЗДУШНОЕ СРАЖЕНИЕ: <span id="air-hud-my">0</span> НАШИХ VS <span id="air-hud-op" style="color:var(--hoi-red);">0</span> ВРАГА</div>`;
+        return;
+      }
       battle.ships.filter(s => s.team === m).forEach(s => {
         const c = document.createElement('div'); c.className = 'ship-hud-card'; c.id = 'hud-card-' + s.id;
         c.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;"><b style="color:var(--hoi-gold);">${s.hullId}</b><span id="hud-torp-${s.id}" style="color:var(--hoi-cyan);">ЗАЛП</span></div><div style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</div><div style="height:4px;background:#0a0d11;margin-top:4px;"><div id="hud-hp-${s.id}" style="height:100%;background:#4ba352;width:100%;"></div></div>`;
@@ -1932,7 +2022,14 @@
     }
 
     function updateBattleHUD() {
-      const m = myTeamId(), myS = battle.ships.filter(s => s.team === m);
+      const m = myTeamId();
+      if (appState.gameMode === 'air') {
+        const myEl = document.getElementById('air-hud-my'), opEl = document.getElementById('air-hud-op');
+        if (myEl) myEl.textContent = battle.planes.filter(p => p.team === m && p.alive).reduce((a, b) => a + (b.count || 10), 0);
+        if (opEl) opEl.textContent = battle.planes.filter(p => p.team !== m && p.alive).reduce((a, b) => a + (b.count || 10), 0);
+        return;
+      }
+      const myS = battle.ships.filter(s => s.team === m);
       myS.forEach(s => {
         const card = document.getElementById('hud-card-' + s.id); if (!card) return;
         card.classList.toggle('selected', battle.selectedIds.has(s.id)); card.classList.toggle('dead', !s.alive);
