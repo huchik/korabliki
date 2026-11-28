@@ -347,10 +347,10 @@
           </div>
         </div>
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <b style="color:var(--hoi-cyan); font-size:13px;">ТАКТИЧЕСКИЙ ПОЛИГОН</b>
-          <p style="color:var(--hoi-muted);">Массовое производство 40 000+ самолётов без лагов, исследования баффов и воздушные бои.</p>
+          <b style="color:var(--hoi-cyan); font-size:13px;">ТАКТИЧЕСКИЙ ИИ-ШТАБ</b>
+          <p style="color:var(--hoi-muted);">Умный ИИ адаптирует состав под твой флот/ВВС, ставит дымы, занимает укрытия и прикрывает небо ПВО.</p>
           <button id="btn-solo-ai" class="hoi-btn hoi-btn-green" style="padding:12px; margin-top:auto;">
-            Тест против ИИ (Одиночный режим)
+            Бой против Тактического ИИ
           </button>
         </div>
       </div>
@@ -660,10 +660,10 @@
     ];
 
     const NAVAL_HULLS = {
-      DD: { id: 'DD', name: 'Эсминец (DD)', isScreen: true, baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseIC: 450, turnRate: 2.3, length: 28, width: 7, topCount: 3, botCount: 3 },
-      CL: { id: 'CL', name: 'Лёгкий крейсер (CL)', isScreen: true, baseHP: 950, baseArmor: 16, baseSpeed: 29, baseRange: 480, baseIC: 900, turnRate: 1.5, length: 38, width: 10, topCount: 4, botCount: 3 },
-      CA: { id: 'CA', name: 'Тяжёлый крейсер (CA)', isScreen: false, baseHP: 1650, baseArmor: 34, baseSpeed: 24, baseRange: 580, baseIC: 1450, turnRate: 1.0, length: 48, width: 12, topCount: 4, botCount: 4 },
-      BB: { id: 'BB', name: 'Линкор (BB)', isScreen: false, baseHP: 3400, baseArmor: 68, baseSpeed: 18, baseRange: 720, baseIC: 2600, turnRate: 0.55, length: 62, width: 16, topCount: 5, botCount: 5 }
+      DD: { id: 'DD', name: 'Эсминец (DD)', isScreen: true, baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseIC: 450, baseAA: 12, turnRate: 2.3, length: 28, width: 7, topCount: 3, botCount: 3 },
+      CL: { id: 'CL', name: 'Лёгкий крейсер (CL)', isScreen: true, baseHP: 950, baseArmor: 16, baseSpeed: 29, baseRange: 480, baseIC: 900, baseAA: 28, turnRate: 1.5, length: 38, width: 10, topCount: 4, botCount: 3 },
+      CA: { id: 'CA', name: 'Тяжёлый крейсер (CA)', isScreen: false, baseHP: 1650, baseArmor: 34, baseSpeed: 24, baseRange: 580, baseIC: 1450, baseAA: 36, turnRate: 1.0, length: 48, width: 12, topCount: 4, botCount: 4 },
+      BB: { id: 'BB', name: 'Линкор (BB)', isScreen: false, baseHP: 3400, baseArmor: 68, baseSpeed: 18, baseRange: 720, baseIC: 2600, baseAA: 55, turnRate: 0.55, length: 62, width: 16, topCount: 5, botCount: 5 }
     };
 
     const NAVAL_MODULES = {
@@ -671,37 +671,39 @@
       light_battery: { name: 'Лёгкая батарея ГК', short: 'Лёгк.ГК', tier: 'I', xp: 10, ic: 140, lightAtk: 28 },
       heavy_battery: { name: 'Тяжёлая батарея ГК', short: 'Тяж.ГК', tier: 'II', xp: 18, ic: 280, heavyAtk: 56, piercing: 42 },
       torpedo: { name: 'Торпедные аппараты', short: 'Торп.', tier: 'II', xp: 15, ic: 190, torpAtk: 180 },
+      aa_gun: { name: 'ПВО 40мм Бофорс', short: 'ПВО', tier: 'I', xp: 8, ic: 100, aaAtk: 38 },
       depth_charge: { name: 'Глубинные бомбы', short: 'Гл.бомб', tier: 'I', xp: 8, ic: 90, lightAtk: 10, screenBonus: 0.25 },
       engine_1: { name: 'Турбина I', short: 'Турб.', tier: 'I', xp: 8, ic: 120, speed: 5, hp: 40 },
       armor_1: { name: 'Бронепояс I', short: 'Броня', tier: 'I', xp: 12, ic: 180, armor: 14, hp: 220, speed: -2 },
-      radar: { name: 'Радар / СУО', short: 'РЛС', tier: 'II', xp: 16, ic: 170, range: 110, accuracy: 0.16 }
+      radar: { name: 'Радар / СУО', short: 'РЛС', tier: 'II', xp: 16, ic: 170, range: 110, accuracy: 0.16, aaAtk: 15 }
     };
 
     const BATTALIONS = {
       none: { name: 'Убрать слот', short: '+', xp: 0, manpower: 0, rifles: 0, hp: 0, lightAtk: 0, heavyAtk: 0, armor: 0, speed: 0 },
-      inf: { name: 'Пехотный бат.', short: 'ПЕХ', type: 'combat', xp: 5, manpower: 1000, rifles: 250, hp: 220, lightAtk: 22, heavyAtk: 4, armor: 2, speed: 0 },
-      vdv: { name: 'Десантный бат. (ВДВ)', short: 'ВДВ', type: 'combat', xp: 10, manpower: 850, rifles: 220, hp: 210, lightAtk: 28, heavyAtk: 8, armor: 3, speed: 3 },
-      mot: { name: 'Мотопехота', short: 'МОТО', type: 'combat', xp: 8, manpower: 1100, rifles: 260, hp: 250, lightAtk: 24, heavyAtk: 6, armor: 8, speed: 8 },
-      arm: { name: 'Танковый бат.', short: 'ТАНК', type: 'combat', xp: 15, manpower: 500, rifles: 60, hp: 420, lightAtk: 28, heavyAtk: 46, armor: 38, speed: 4 },
+      inf: { name: 'Пехотный бат.', short: 'ПЕХ', type: 'combat', xp: 5, manpower: 1000, rifles: 250, hp: 220, lightAtk: 22, heavyAtk: 4, armor: 2, speed: 0, aaAtk: 6 },
+      vdv: { name: 'Десантный бат. (ВДВ)', short: 'ВДВ', type: 'combat', xp: 10, manpower: 850, rifles: 220, hp: 210, lightAtk: 28, heavyAtk: 8, armor: 3, speed: 3, aaAtk: 8 },
+      mot: { name: 'Мотопехота', short: 'МОТО', type: 'combat', xp: 8, manpower: 1100, rifles: 260, hp: 250, lightAtk: 24, heavyAtk: 6, armor: 8, speed: 8, aaAtk: 8 },
+      arm: { name: 'Танковый бат.', short: 'ТАНК', type: 'combat', xp: 15, manpower: 500, rifles: 60, hp: 420, lightAtk: 28, heavyAtk: 46, armor: 38, speed: 4, aaAtk: 10 },
       art: { name: 'Арт. дивизион', short: 'АРТ', type: 'combat', xp: 10, manpower: 600, rifles: 90, hp: 110, lightAtk: 42, heavyAtk: 18, armor: 2, range: 120, speed: -2 },
       sup_eng: { name: 'Сапёрная рота', short: 'САП', type: 'support', xp: 10, manpower: 300, rifles: 60, hp: 80, armor: 4, lightAtk: 8 },
       sup_recon: { name: 'Разведка / БПЛА', short: 'БПЛА', type: 'support', xp: 12, manpower: 200, rifles: 40, hp: 40, range: 90, accuracy: 0.14 },
-      sup_at: { name: 'ПТ-взвод (ПТРК)', short: 'ПТРК', type: 'support', xp: 14, manpower: 250, rifles: 50, hp: 50, heavyAtk: 36, piercing: 48 }
+      sup_at: { name: 'ПТ-взвод (ПТРК)', short: 'ПТРК', type: 'support', xp: 14, manpower: 250, rifles: 50, hp: 50, heavyAtk: 36, piercing: 48 },
+      sup_aa: { name: 'ЗСУ / ПВО батарея', short: 'ПВО', type: 'support', xp: 10, manpower: 220, rifles: 40, hp: 45, aaAtk: 42, lightAtk: 10 }
     };
 
     const AIR_HULLS = {
-      FTR: { id: 'FTR', name: 'Истребитель (FTR)', baseHP: 180, baseSpeed: 88, baseAtk: 24, baseGround: 6, baseNaval: 4, baseIC: 140 },
-      CAS: { id: 'CAS', name: 'Штурмовик (CAS)', baseHP: 240, baseSpeed: 68, baseAtk: 12, baseGround: 46, baseNaval: 18, baseIC: 180 },
-      NAV: { id: 'NAV', name: 'Бомбардировщик (NAV)', baseHP: 280, baseSpeed: 60, baseAtk: 10, baseGround: 32, baseNaval: 72, baseIC: 210 }
+      FTR: { id: 'FTR', name: 'Истребитель (FTR)', baseHP: 190, baseSpeed: 88, baseAtk: 26, baseGround: 4, baseNaval: 3, baseIC: 140 },
+      CAS: { id: 'CAS', name: 'Штурмовик (CAS)', baseHP: 220, baseSpeed: 68, baseAtk: 10, baseGround: 28, baseNaval: 12, baseIC: 180 },
+      NAV: { id: 'NAV', name: 'Бомбардировщик (NAV)', baseHP: 250, baseSpeed: 60, baseAtk: 8, baseGround: 20, baseNaval: 42, baseIC: 210 }
     };
 
     const AIR_MODULES = {
       none: { name: 'Пусто', short: '—', xp: 0, ic: 0 },
       hmg: { name: 'Авиапушки 20мм', short: '20мм', xp: 8, ic: 40, airAtk: 18 },
-      bombs: { name: 'Бомбодержатели', short: 'Бомбы', xp: 12, ic: 60, groundAtk: 30 },
-      air_torp: { name: 'Авиаторпеда', short: 'Торп.', xp: 15, ic: 75, navalAtk: 55 },
-      air_eng: { name: 'Форсаж. мотор', short: 'Мотор', xp: 10, ic: 50, speed: 18, hp: 40 },
-      air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 80 }
+      bombs: { name: 'Бомбодержатели', short: 'Бомбы', xp: 12, ic: 60, groundAtk: 18 },
+      air_torp: { name: 'Авиаторпеда', short: 'Торп.', xp: 15, ic: 75, navalAtk: 32 },
+      air_eng: { name: 'Форсаж. мотор', short: 'Мотор', xp: 10, ic: 50, speed: 18, hp: 35 },
+      air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 70 }
     };
 
     // OFFSCREEN SPRITE CACHE FOR 40,000+ AIRCRAFT AT 60 FPS
@@ -774,12 +776,12 @@
 
     function computeLandTemplate(slotsMap, customName) {
       let hp = 150, armor = 0, speed = 20, range = 250, manpower = 0, rifles = 0, xpCost = 0;
-      let lightAtk = 0, heavyAtk = 0, piercing = 14, accuracy = 0.65, isVdv = false, hasArm = false;
+      let lightAtk = 0, heavyAtk = 0, aaAtk = 10, piercing = 14, accuracy = 0.65, isVdv = false, hasArm = false;
       Object.values(slotsMap).forEach(bId => {
         const b = BATTALIONS[bId] || BATTALIONS.none; if (bId === 'none') return;
         xpCost += b.xp; manpower += b.manpower; rifles += b.rifles;
         hp += b.hp; armor += b.armor || 0; speed += b.speed || 0; range += b.range || 0;
-        lightAtk += b.lightAtk || 0; heavyAtk += b.heavyAtk || 0;
+        lightAtk += b.lightAtk || 0; heavyAtk += b.heavyAtk || 0; aaAtk += b.aaAtk || 0;
         if (b.piercing) piercing = Math.max(piercing, b.piercing);
         if (b.accuracy) accuracy += b.accuracy;
         if (bId === 'vdv') isVdv = true; if (bId === 'arm') hasArm = true;
@@ -791,7 +793,7 @@
         length: hasArm ? 28 : 22, width: 14, turnRate: 3.0,
         hp: Math.round(hp), armor: Math.round(armor), speed: Math.max(10, Math.round(speed)), range: Math.round(range),
         ic: Math.max(300, rifles * 2), xpCost, manpower, rifles,
-        lightAtk: Math.round(lightAtk), heavyAtk: Math.round(heavyAtk), torpAtk: hasArm ? 0 : 40,
+        lightAtk: Math.round(lightAtk), heavyAtk: Math.round(heavyAtk), aaAtk: Math.round(aaAtk), torpAtk: hasArm ? 0 : 40,
         piercing: Math.round(piercing), accuracy: Math.min(0.95, accuracy), screenBonus: 0, slots: { ...slotsMap }
       };
     }
@@ -799,11 +801,11 @@
     function computeNavalTemplate(hullId, slotsMap, customName) {
       const h = NAVAL_HULLS[hullId];
       let hp = h.baseHP, armor = h.baseArmor, speed = h.baseSpeed, range = h.baseRange, ic = h.baseIC, xpCost = 0;
-      let lightAtk = 0, heavyAtk = 0, torpAtk = 0, piercing = 14, accuracy = 0.65, screenBonus = 0;
+      let lightAtk = 0, heavyAtk = 0, torpAtk = 0, aaAtk = h.baseAA || 15, piercing = 14, accuracy = 0.65, screenBonus = 0;
       Object.values(slotsMap).forEach(modId => {
         const m = NAVAL_MODULES[modId] || NAVAL_MODULES.none;
         xpCost += m.xp || 0; ic += m.ic || 0; hp += m.hp || 0; armor += m.armor || 0; speed += m.speed || 0; range += m.range || 0;
-        lightAtk += m.lightAtk || 0; heavyAtk += m.heavyAtk || 0; torpAtk += m.torpAtk || 0;
+        lightAtk += m.lightAtk || 0; heavyAtk += m.heavyAtk || 0; torpAtk += m.torpAtk || 0; aaAtk += m.aaAtk || 0;
         if (m.piercing) piercing = Math.max(piercing, m.piercing + (hullId === 'BB' ? 35 : 0));
         if (m.accuracy) accuracy += m.accuracy; if (m.screenBonus) screenBonus += m.screenBonus;
       });
@@ -812,7 +814,7 @@
         name: customName || h.name, hullId: h.id, isScreen: h.isScreen, length: h.length, width: h.width, turnRate: h.turnRate,
         hp: Math.round(hp), armor: Math.round(armor), speed: Math.max(8, Math.round(speed)), range: Math.round(range),
         ic: Math.round(ic), xpCost, manpower: 200, rifles: 0,
-        lightAtk: Math.round(lightAtk), heavyAtk: Math.round(heavyAtk), torpAtk: Math.round(torpAtk),
+        lightAtk: Math.round(lightAtk), heavyAtk: Math.round(heavyAtk), aaAtk: Math.round(aaAtk), torpAtk: Math.round(torpAtk),
         piercing: Math.round(piercing), accuracy: Math.min(0.95, accuracy), screenBonus, slots: { ...slotsMap }
       };
     }
@@ -851,19 +853,19 @@
     function initDefaultTemplates() {
       appState.production = {}; appState.airProduction = {};
       if (appState.gameMode === 'land') {
-        appState.landSlots = { s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' };
+        appState.landSlots = { s0: 'sup_recon', s1: 'sup_aa', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' };
         appState.templates = [
-          computeLandTemplate({ s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, 'Пехотная дивизия'),
-          computeLandTemplate({ s0: 'sup_eng', c0: 'vdv', c1: 'vdv', c2: 'vdv', c4: 'sup_at' }, 'Десантная бригада (ВДВ)'),
-          computeLandTemplate({ s0: 'sup_eng', c0: 'arm', c1: 'arm', c2: 'mot', c3: 'art' }, 'Танковая дивизия')
+          computeLandTemplate({ s0: 'sup_recon', s1: 'sup_aa', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, 'Пехотная дивизия'),
+          computeLandTemplate({ s0: 'sup_eng', c0: 'vdv', c1: 'vdv', c2: 'vdv', s1: 'sup_at' }, 'Десантная бригада (ВДВ)'),
+          computeLandTemplate({ s0: 'sup_eng', s1: 'sup_aa', c0: 'arm', c1: 'arm', c2: 'mot', c3: 'art' }, 'Танковая дивизия')
         ];
       } else if (appState.gameMode === 'naval') {
         appState.currentHull = 'DD';
         appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', b0: 'engine_1' };
         appState.templates = [
           computeNavalTemplate('DD', { t0: 'light_battery', t1: 'torpedo', b0: 'engine_1' }, 'Эсминец «Гневный»'),
-          computeNavalTemplate('CL', { t0: 'light_battery', t1: 'light_battery', t2: 'torpedo', b0: 'engine_1', b1: 'armor_1' }, 'Крейсер «Аврора»'),
-          computeNavalTemplate('BB', { t0: 'heavy_battery', t1: 'heavy_battery', t2: 'light_battery', b0: 'engine_1', b1: 'armor_1', b2: 'radar' }, 'Линкор «Титан»')
+          computeNavalTemplate('CL', { t0: 'light_battery', t1: 'aa_gun', t2: 'torpedo', b0: 'engine_1', b1: 'armor_1' }, 'Крейсер ПВО «Аврора»'),
+          computeNavalTemplate('BB', { t0: 'heavy_battery', t1: 'heavy_battery', t2: 'aa_gun', b0: 'engine_1', b1: 'armor_1', b2: 'radar' }, 'Линкор «Титан»')
         ];
       } else {
         appState.templates = [];
@@ -977,27 +979,39 @@
       document.getElementById('exercise-log').innerHTML = ''; document.getElementById('hud-bottom').innerHTML = '';
     }
 
+    // SMART COUNTER-BUILD AI
     function buildAIFleet() {
       if (appState.gameMode === 'air') return [];
+      const playerAirTotal = appState.airFleet.reduce((a, b) => a + (b.count || 50), 0);
+      const heavyAirThreat = playerAirTotal > 150;
+
       if (appState.gameMode === 'land') {
-        const inf = computeLandTemplate({ s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, 'ИИ-Пехота');
-        const vdv = computeLandTemplate({ s0: 'sup_eng', c0: 'vdv', c1: 'vdv', c2: 'mot' }, 'ИИ-Резерв');
-        const arm = computeLandTemplate({ s0: 'sup_eng', c0: 'arm', c1: 'arm', c2: 'mot' }, 'ИИ-Танки');
-        return [inf, inf, inf, vdv, arm].map(x => JSON.parse(JSON.stringify(x)));
+        const inf = computeLandTemplate({ s0: 'sup_recon', s1: 'sup_aa', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, 'ИИ-Пехота ПВО');
+        const vdv = computeLandTemplate({ s0: 'sup_eng', s1: 'sup_at', c0: 'vdv', c1: 'vdv', c2: 'mot' }, 'ИИ-Резерв');
+        const arm = computeLandTemplate({ s0: 'sup_eng', s1: 'sup_aa', c0: 'arm', c1: 'arm', c2: 'mot' }, 'ИИ-Танки');
+        return heavyAirThreat ? [inf, inf, inf, arm, arm].map(x => JSON.parse(JSON.stringify(x))) : [inf, inf, vdv, arm, arm].map(x => JSON.parse(JSON.stringify(x)));
       }
       const dd = computeNavalTemplate('DD', { t0: 'light_battery', t1: 'torpedo', b0: 'engine_1' }, 'ИИ-Эсминец');
-      const cl = computeNavalTemplate('CL', { t0: 'light_battery', t1: 'light_battery', t2: 'torpedo', b0: 'engine_1', b1: 'armor_1' }, 'ИИ-Крейсер');
-      const bb = computeNavalTemplate('BB', { t0: 'heavy_battery', t1: 'heavy_battery', b0: 'engine_1', b1: 'armor_1' }, 'ИИ-Линкор');
-      return [dd, dd, dd, cl, cl, bb].map(x => JSON.parse(JSON.stringify(x)));
+      const cl = computeNavalTemplate('CL', { t0: 'aa_gun', t1: 'aa_gun', t2: 'torpedo', b0: 'engine_1', b1: 'radar' }, 'ИИ-Крейсер ПВО');
+      const bb = computeNavalTemplate('BB', { t0: 'heavy_battery', t1: 'heavy_battery', t2: 'aa_gun', b0: 'engine_1', b1: 'armor_1' }, 'ИИ-Линкор');
+      return heavyAirThreat ? [dd, dd, cl, cl, cl, bb].map(x => JSON.parse(JSON.stringify(x))) : [dd, dd, dd, cl, cl, bb].map(x => JSON.parse(JSON.stringify(x)));
     }
 
     function buildAIAirFleet() {
+      const playerPlanes = appState.airFleet.reduce((a, b) => a + (b.count || 50), 0);
       const f = computeAirTemplate('FTR', { a0: 'hmg', a1: 'air_eng' }, 'ИИ-Истребитель');
       const s = computeAirTemplate(appState.gameMode === 'land' ? 'CAS' : 'NAV', { a0: appState.gameMode === 'land' ? 'bombs' : 'air_torp' }, 'ИИ-Ударный');
-      const count = appState.gameMode === 'air' ? 14 : 3;
-      const list = [];
-      for (let i = 0; i < count; i++) list.push({ ...JSON.parse(JSON.stringify(i % 2 === 0 ? f : s)), tplId: 'ai_' + (i % 2), count: 50 });
-      return list;
+      if (appState.gameMode === 'air') {
+        const aiTargetPlanes = Math.max(400, Math.round(playerPlanes * 0.95));
+        return [
+          { ...JSON.parse(JSON.stringify(f)), tplId: 'ai_ftr', count: Math.round(aiTargetPlanes * 0.7) },
+          { ...JSON.parse(JSON.stringify(s)), tplId: 'ai_str', count: Math.round(aiTargetPlanes * 0.3) }
+        ];
+      }
+      return [
+        { ...JSON.parse(JSON.stringify(f)), tplId: 'ai_ftr', count: 100 },
+        { ...JSON.parse(JSON.stringify(s)), tplId: 'ai_str', count: 50 }
+      ];
     }
 
     function startCampaignMap() {
@@ -1098,7 +1112,6 @@
         }
       }
 
-      // Mass aircraft assembly: grouped cleanly so 40,000+ aircraft never bloat memory or Firebase!
       const prodMult = appState.researched.has('conveyor') ? 2.0 : 1.0;
       for (const atpl of appState.airTemplates) {
         const ap = appState.airProduction[atpl.id]; if (!ap || ap.factories <= 0) continue;
@@ -1242,7 +1255,7 @@
         body.innerHTML = `<div style="color:var(--hoi-cyan);">Классы врага:</div><div style="display:flex;gap:10px;padding:6px;background:#171c22;border:1px solid #353e48;">${Object.entries(counts).map(([k,v])=>`<b>${k}: ${v}</b>`).join('')}</div>`;
       } else {
         body.innerHTML = `<div style="color:var(--hoi-green);font-weight:700;">РАСШИФРОВКА (${enemy.length} ед.):</div>` +
-          enemy.map(s => `<div style="display:flex;justify-content:space-between;background:#171c22;border:1px solid #353e48;padding:4px 8px;font-size:11px;"><b>[${s.hullId}] ${s.name}</b><span style="color:var(--hoi-gold);">HP:${s.hp} | Бр:${s.armor}</span></div>`).join('');
+          enemy.map(s => `<div style="display:flex;justify-content:space-between;background:#171c22;border:1px solid #353e48;padding:4px 8px;font-size:11px;"><b>[${s.hullId}] ${s.name}</b><span style="color:var(--hoi-gold);">HP:${s.hp} | Бр:${s.armor} | ПВО:${s.aaAtk||0}</span></div>`).join('');
       }
     }
 
@@ -1291,8 +1304,8 @@
       document.getElementById('design-ic-cost').textContent = appState.gameMode === 'land' ? `${st.manpower} чел / ${st.rifles} в.` : `${st.ic} IC`;
       document.getElementById('parchment-ledger').innerHTML = `
         <div class="ledger-col"><div class="ledger-hdr">Базовые</div><div class="ledger-row"><span>Скор.:</span><span>${st.speed}</span></div><div class="ledger-row"><span>Дальн.:</span><span>${st.range}</span></div><div class="ledger-row"><span>HP:</span><span>${st.hp}</span></div></div>
-        <div class="ledger-col"><div class="ledger-hdr">Боевые</div><div class="ledger-row"><span>Пех.:</span><span>${st.lightAtk}</span></div><div class="ledger-row"><span>ПТ/Тяж.:</span><span>${st.heavyAtk}</span></div><div class="ledger-row"><span>Броня:</span><span>${st.armor}</span></div></div>
-        <div class="ledger-col"><div class="ledger-hdr">Ресурсы</div><div class="ledger-row"><span>Люди:</span><span>${st.manpower}</span></div><div class="ledger-row"><span>Винт.:</span><span>${st.rifles}</span></div><div class="ledger-row"><span>Опыт:</span><span>★${st.xpCost}</span></div></div>`;
+        <div class="ledger-col"><div class="ledger-hdr">Боевые</div><div class="ledger-row"><span>Пех/ГК:</span><span>${st.lightAtk}</span></div><div class="ledger-row"><span>ПТ/Тяж:</span><span>${st.heavyAtk}</span></div><div class="ledger-row"><span>ПВО:</span><span>${st.aaAtk||0}</span></div></div>
+        <div class="ledger-col"><div class="ledger-hdr">Ресурсы</div><div class="ledger-row"><span>Броня:</span><span>${st.armor}</span></div><div class="ledger-row"><span>Люди:</span><span>${st.manpower}</span></div><div class="ledger-row"><span>Опыт:</span><span>★${st.xpCost}</span></div></div>`;
     }
 
     function renderSlotStrip(elId, prefix, openCount) {
@@ -1307,7 +1320,7 @@
 
     document.getElementById('hull-select').addEventListener('change', e => { if (appState.gameMode === 'land') return; appState.currentHull = e.target.value; appState.currentSlots = {}; appState.activeSlotKey = 't0'; document.getElementById('input-template-name').value = NAVAL_HULLS[appState.currentHull].name; renderDesigner(); });
     document.getElementById('btn-reset-design').addEventListener('click', () => { if (appState.gameMode === 'land') appState.landSlots = {}; else appState.currentSlots = {}; renderDesigner(); });
-    document.getElementById('btn-auto-design').addEventListener('click', () => { if (appState.gameMode === 'land') appState.landSlots = { s0: 'sup_recon', s1: 'sup_at', c0: 'vdv', c1: 'vdv', c2: 'inf', c3: 'art' }; else appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', t2: 'depth_charge', b0: 'engine_1', b1: 'radar' }; renderDesigner(); });
+    document.getElementById('btn-auto-design').addEventListener('click', () => { if (appState.gameMode === 'land') appState.landSlots = { s0: 'sup_recon', s1: 'sup_aa', c0: 'vdv', c1: 'vdv', c2: 'inf', c3: 'art' }; else appState.currentSlots = { t0: 'light_battery', t1: 'torpedo', t2: 'aa_gun', b0: 'engine_1', b1: 'radar' }; renderDesigner(); });
     document.getElementById('btn-save-template').addEventListener('click', () => {
       const name = document.getElementById('input-template-name').value.trim();
       const st = appState.gameMode === 'land' ? computeLandTemplate(appState.landSlots, name) : computeNavalTemplate(appState.currentHull, appState.currentSlots, name);
@@ -1389,7 +1402,7 @@
       wrap.innerHTML = '';
       appState.fleet.forEach((s, idx) => {
         const div = document.createElement('div'); div.style.cssText = 'background:#171c22; border:1px solid #353e48; border-left:3px solid var(--hoi-cyan); padding:4px 7px;';
-        div.innerHTML = `<b>${s.name} #${idx+1}</b><div style="color:var(--hoi-muted); font-size:10px;">${s.hullId} • HP ${s.hp}</div>`; wrap.appendChild(div);
+        div.innerHTML = `<b>${s.name} #${idx+1}</b><div style="color:var(--hoi-muted); font-size:10px;">${s.hullId} • HP ${s.hp} • ПВО ${s.aaAtk||0}</div>`; wrap.appendChild(div);
       });
       const airGrouped = {};
       appState.airFleet.forEach(a => {
@@ -1407,8 +1420,11 @@
       if (appState.gameMode !== 'air' && appState.fleet.length === 0) appState.fleet.push(JSON.parse(JSON.stringify(appState.templates[0])), JSON.parse(JSON.stringify(appState.templates[1])));
       if (appState.airFleet.length === 0) appState.airFleet.push({ ...JSON.parse(JSON.stringify(appState.airTemplates[0])), count: 50 });
       appState.playerReady = true; document.getElementById('btn-ready-battle').disabled = true;
-      if (net.mode === 'demo') { appState.opponentReady = true; launchBattlePhase(); }
-      else if (net.db) {
+      if (net.mode === 'demo') {
+        appState.enemyIntelFleet = buildAIFleet();
+        appState.opponentReady = true;
+        launchBattlePhase();
+      } else if (net.db) {
         const r = net.db.ref('rooms/' + net.roomCode), k = net.role;
         await r.child('fleets/' + k).set(appState.fleet);
         await r.child('airFleets/' + k).set(appState.airFleet);
@@ -1439,15 +1455,15 @@
           length: tpl.length, width: tpl.width, turnRate: tpl.turnRate,
           maxHp: tpl.hp, hp: tpl.hp, org: 100, armor: tpl.armor,
           maxSpeed: tpl.speed * 2.1, speed: 0, range: tpl.range,
-          lightAtk: tpl.lightAtk, heavyAtk: tpl.heavyAtk, torpAtk: tpl.torpAtk,
+          lightAtk: tpl.lightAtk, heavyAtk: tpl.heavyAtk, aaAtk: tpl.aaAtk || 12, torpAtk: tpl.torpAtk,
           piercing: tpl.piercing, accuracy: tpl.accuracy, screenBonus: tpl.screenBonus || 0, dmgDealt: 0,
           x: sx, y: sy, angle, wpX: null, wpY: null, focusId: null,
-          gunCd: Math.random() * 1.2, torpCd: tpl.torpAtk > 0 ? 3 : 999, smokeCd: 0, alive: true, wakeTimer: 0
+          gunCd: Math.random() * 1.2, aaCd: Math.random() * 0.8, torpCd: tpl.torpAtk > 0 ? 3 : 999, smokeCd: 0, alive: true, wakeTimer: 0
         };
       });
     }
 
-    // OPTIMIZED SQUADRON SPAWNER: MAX 18 SQUADRONS PER SIDE SO 40,000+ AIRCRAFT RUN AT 60 FPS!
+    // OPTIMIZED & BALANCED AIR SQUADRON SPAWNER (DIMINISHING RETURNS SO AVIATION IS NOT OP)
     const MAX_AIR_SQUADRONS = 18;
     function spawnAirSquadron(templates, team, startX) {
       const isMine = team === myTeamId();
@@ -1456,7 +1472,6 @@
       const hpMult = isMine && appState.researched.has('self_seal') ? 1.3 : 1.0;
       const rangeBonus = isMine && appState.researched.has('radar_aim') ? 45 : 0;
 
-      // Merge incoming templates by hullId/name first
       const grouped = [];
       templates.forEach(a => {
         const f = grouped.find(g => g.hullId === a.hullId && g.name === a.name);
@@ -1474,17 +1489,19 @@
         for (let f = 0; f < squads; f++) {
           const cnt = baseCount + (rem > 0 ? 1 : 0);
           if (rem > 0) rem--;
-          const scale = Math.max(1, cnt / 10);
+          // Non-linear combat scaling (diminishing returns) prevents instant 1-shot wipes
+          const airScale = Math.pow(Math.max(1, cnt / 10), 0.72);
+          const strikeScale = Math.pow(Math.max(1, cnt / 10), 0.56);
+          const hpScale = Math.max(1, cnt / 10);
           const unitHp = a.hp * hpMult;
           spawned.push({
             id: 'plane_' + team + '_' + gIdx + '_' + f,
             team, name: a.name, hullId: a.hullId, count: cnt,
-            unitHp: unitHp / 10,
-            maxHp: unitHp * scale, hp: unitHp * scale,
+            maxHp: unitHp * hpScale, hp: unitHp * hpScale,
             speed: a.speed * 2.3 * speedMult,
-            airAtk: a.airAtk * atkMult * scale,
-            groundAtk: a.groundAtk * scale,
-            navalAtk: a.navalAtk * scale,
+            airAtk: a.airAtk * atkMult * airScale,
+            groundAtk: a.groundAtk * strikeScale,
+            navalAtk: a.navalAtk * strikeScale,
             range: 165 + rangeBonus,
             x: startX + (Math.random() - 0.5) * 280,
             y: 160 + Math.random() * (WORLD_H - 320),
@@ -1586,6 +1603,34 @@
       return cap === 0 ? 1 : Math.min(1, scr / (cap * 2.5));
     }
 
+    // SMART TACTICAL AI (Cover-seeking, Smoke screens, Focus fire)
+    function runSmartAI() {
+      const aiUnits = battle.ships.filter(s => s.team === 'enemy' && s.alive);
+      const playerUnits = battle.ships.filter(s => s.team === 'ally' && s.alive).sort((a, b) => a.hp - b.hp);
+      if (!aiUnits.length) return;
+
+      if (playerUnits.length) {
+        aiUnits.forEach(s => {
+          // Focus weakest / high-value target
+          s.focusId = playerUnits[0].id;
+          // Pop smoke when damaged
+          if (appState.gameMode === 'naval' && s.hp < s.maxHp * 0.65 && s.smokeCd <= 0) {
+            s.smokeCd = 22;
+            battle.smokes.push({ x: s.x, y: s.y, r: 105, life: 11 });
+          }
+          // Move land units into cover if not already in cover
+          if (appState.gameMode === 'land' && !isInCover(s.x, s.y) && s.wpX === null) {
+            const covers = (TERRAIN_ZONES[appState.mapId] || []).filter(z => z.type === 'urban' || z.type === 'forest');
+            if (covers.length) {
+              const best = covers.reduce((b, c) => Math.hypot((c.x+c.w/2)-s.x, (c.y+c.h/2)-s.y) < Math.hypot((b.x+b.w/2)-s.x, (b.y+b.h/2)-s.y) ? c : b, covers[0]);
+              s.wpX = best.x + best.w * 0.5 + (Math.random() - 0.5) * 60;
+              s.wpY = best.y + best.h * 0.5 + (Math.random() - 0.5) * 60;
+            }
+          }
+        });
+      }
+    }
+
     function updateBattleSimulation(dt, now) {
       if (!battle.running) return;
       battle.parachutes.forEach(p => { p.life -= dt; p.y += (p.targetY - p.y) * Math.min(1, dt * 1.8); });
@@ -1596,14 +1641,10 @@
       }
       if (net.mode === 'demo') {
         battle.aiTimer -= dt;
-        if (battle.aiTimer <= 0) {
-          battle.aiTimer = 1.8;
-          const ai = battle.ships.filter(s => s.team === 'enemy' && s.alive), al = battle.ships.filter(s => s.team === 'ally' && s.alive).sort((a,b) => a.hp - b.hp);
-          if (ai.length && al.length) ai.forEach(s => { s.focusId = al[0].id; });
-        }
+        if (battle.aiTimer <= 0) { battle.aiTimer = 1.6; runSmartAI(); }
       }
 
-      // Fast squared-distance AI & Combat for Air Squadrons
+      // Air Squadrons Combat
       for (let i = 0; i < battle.planes.length; i++) {
         const pl = battle.planes[i];
         if (!pl.alive) continue;
@@ -1649,8 +1690,9 @@
           let diff = ang - pl.angle; while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
           pl.angle += Math.max(-2.8*dt, Math.min(2.8*dt, diff));
           if (dx * dx + dy * dy < pl.range * pl.range && pl.cd <= 0) {
-            pl.cd = 1.1;
-            if (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV') {
+            const isDogfight = (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV');
+            pl.cd = isDogfight ? 1.1 : 2.4; // Balanced bombing/torpedo run cooldown
+            if (isDogfight) {
               tgt.hp -= pl.airAtk;
               if (tgt.maxHp > 0) tgt.count = Math.max(1, Math.ceil((tgt.hp / tgt.maxHp) * tgt.count));
               if (battle.projectiles.length < 120) {
@@ -1661,7 +1703,9 @@
                 if (battle.explosions.length < 80) battle.explosions.push({ x: tgt.x, y: tgt.y, r: 24, life: 0.45 });
               }
             } else {
-              const dmg = appState.gameMode === 'land' ? pl.groundAtk : pl.navalAtk;
+              let dmg = appState.gameMode === 'land' ? pl.groundAtk : pl.navalAtk;
+              // Cover & Smoke reduce air strike damage by 40%
+              if (isInCover(tgt.x, tgt.y) || battle.smokes.some(sm => Math.hypot(sm.x-tgt.x,sm.y-tgt.y)<=sm.r)) dmg *= 0.6;
               tgt.hp = Math.max(0, tgt.hp - dmg);
               if (tgt.hp <= 0) tgt.alive = false;
               if (battle.explosions.length < 80) battle.explosions.push({ x: tgt.x, y: tgt.y, r: 20, life: 0.4 });
@@ -1672,9 +1716,30 @@
         pl.y = Math.max(40, Math.min(WORLD_H - 40, pl.y + Math.sin(pl.angle) * pl.speed * dt));
       }
 
+      // Surface Ships & Land Divisions (with Anti-Air defense!)
       for (const s of battle.ships) {
         if (!s.alive) continue;
-        s.gunCd = Math.max(0, s.gunCd - dt); s.torpCd = Math.max(0, s.torpCd - dt); s.smokeCd = Math.max(0, s.smokeCd - dt);
+        s.gunCd = Math.max(0, s.gunCd - dt); s.aaCd = Math.max(0, s.aaCd - dt);
+        s.torpCd = Math.max(0, s.torpCd - dt); s.smokeCd = Math.max(0, s.smokeCd - dt);
+
+        // AA Fire against nearby enemy planes
+        if (s.aaCd <= 0 && s.aaAtk > 0) {
+          const enemyAir = battle.planes.find(pl => pl.alive && pl.team !== s.team && (pl.x-s.x)**2 + (pl.y-s.y)**2 < 260*260);
+          if (enemyAir) {
+            s.aaCd = 1.0;
+            enemyAir.hp -= s.aaAtk * 1.4;
+            if (enemyAir.maxHp > 0) enemyAir.count = Math.max(1, Math.ceil((enemyAir.hp / enemyAir.maxHp) * enemyAir.count));
+            if (battle.projectiles.length < 120) {
+              const aaAng = Math.atan2(enemyAir.y - s.y, enemyAir.x - s.x);
+              battle.projectiles.push({ x: s.x, y: s.y, vx: Math.cos(aaAng)*680, vy: Math.sin(aaAng)*680, heavy: false, life: 0.22, visualOnly: true });
+            }
+            if (enemyAir.hp <= 0) {
+              enemyAir.alive = false;
+              if (battle.explosions.length < 80) battle.explosions.push({ x: enemyAir.x, y: enemyAir.y, r: 22, life: 0.45 });
+            }
+          }
+        }
+
         const enemies = battle.ships.filter(e => e.team !== s.team && e.alive);
         let tgt = enemies.find(e => e.id === s.focusId) || enemies.sort((a,b) => Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];
 
@@ -1926,7 +1991,6 @@
         }
       });
 
-      // CACHED DETAILED AIRCRAFT SPRITES (60 FPS FOR 40,000+ PLANES!)
       for (let i = 0; i < battle.planes.length; i++) {
         const pl = battle.planes[i];
         if (!pl.alive) continue;
