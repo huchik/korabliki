@@ -227,7 +227,7 @@
     .mod-choice:hover { border-color: var(--hoi-gold); }
 
     .dock-row {
-      display: grid; grid-template-columns: 1.4fr 110px 1fr 90px;
+      display: grid; grid-template-columns: 1.4fr 118px 1fr 95px;
       align-items: center; gap: 8px; background: #171c22; border: 1px solid #38414b; padding: 7px 9px;
     }
     .hoi-prog { height: 15px; background: #0a0d11; border: 1px solid #495461; position: relative; }
@@ -483,7 +483,7 @@
     </div>
 
     <!-- DRAWER 2: PRODUCTION & MASS AIR ASSEMBLY -->
-    <div id="drawer-dockyards" class="hoi-drawer hoi-win" style="width:740px;">
+    <div id="drawer-dockyards" class="hoi-drawer hoi-win" style="width:760px;">
       <div class="hoi-titlebar">
         <span id="prod-win-title">Производство и Авиазаводы</span>
         <button class="hoi-close-btn" onclick="closeDrawers()">×</button>
@@ -706,7 +706,6 @@
       air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 70 }
     };
 
-    // OFFSCREEN SPRITE CACHE FOR 40,000+ AIRCRAFT AT 60 FPS
     const AIR_SPRITES = {};
     function buildAirSprites() {
       ['FTR', 'CAS', 'NAV'].forEach(hullId => {
@@ -875,7 +874,7 @@
         computeAirTemplate('CAS', { a0: 'bombs', a1: 'air_armor' }, 'Штурмовик «Грач»'),
         computeAirTemplate('NAV', { a0: 'air_torp', a1: 'air_eng' }, 'Бомбардировщик «Ту-2»')
       ];
-      appState.templates.forEach(t => { appState.production[t.id] = { dockyards: 0, progress: 0, training: false }; });
+      appState.templates.forEach(t => { appState.production[t.id] = { dockyards: 0, progress: 0, queue: 0 }; });
       appState.airTemplates.forEach(a => { appState.airProduction[a.id] = { factories: appState.gameMode === 'air' && a.hullId === 'FTR' ? 4 : 0, progress: 0 }; });
     }
 
@@ -979,7 +978,6 @@
       document.getElementById('exercise-log').innerHTML = ''; document.getElementById('hud-bottom').innerHTML = '';
     }
 
-    // SMART COUNTER-BUILD AI
     function buildAIFleet() {
       if (appState.gameMode === 'air') return [];
       const playerAirTotal = appState.airFleet.reduce((a, b) => a + (b.count || 50), 0);
@@ -1089,52 +1087,67 @@
 
     function prepTick() {
       if (appState.phase !== 'prep') return;
-      appState.fuel = Math.min(100, appState.fuel + 0.75);
-      appState.ic += 15;
-      appState.intelLevel = Math.min(100, appState.intelLevel + 0.15);
-      if (appState.gameMode === 'land') appState.rifles += appState.rifleFactories * 8;
-      if (appState.autoExercise && appState.fuel >= 15) runExerciseStep();
+      try {
+        appState.fuel = Math.min(100, appState.fuel + 0.75);
+        appState.ic += 15;
+        appState.intelLevel = Math.min(100, appState.intelLevel + 0.15);
+        if (appState.gameMode === 'land') appState.rifles += appState.rifleFactories * 8;
+        if (appState.autoExercise && appState.fuel >= 15) runExerciseStep();
 
-      let changed = false;
-      for (const tpl of appState.templates) {
-        const prod = appState.production[tpl.id]; if (!prod) continue;
-        if (appState.gameMode === 'land') {
-          if (!prod.training) continue;
-          prod.progress += 120;
-          if (prod.progress >= tpl.ic) { prod.progress = 0; prod.training = false; const b = JSON.parse(JSON.stringify(tpl)); b.tplId = tpl.id; appState.fleet.push(b); changed = true; }
-        } else {
-          if (prod.dockyards <= 0) continue;
-          const stepIC = Math.min(appState.ic, prod.dockyards * (65 / 4));
-          if (stepIC > 0) {
-            appState.ic -= stepIC; prod.progress += stepIC;
-            if (prod.progress >= tpl.ic) { prod.progress -= tpl.ic; const b = JSON.parse(JSON.stringify(tpl)); b.tplId = tpl.id; appState.fleet.push(b); changed = true; }
+        let changed = false;
+        let landDone = false;
+        for (const tpl of appState.templates) {
+          const prod = appState.production[tpl.id]; if (!prod) continue;
+          if (appState.gameMode === 'land') {
+            if (!prod.queue || prod.queue <= 0) continue;
+            // Fast division training (~2.5 - 3.5s per division)
+            prod.progress += Math.max(180, tpl.ic * 0.09);
+            if (prod.progress >= tpl.ic) {
+              prod.progress = 0;
+              prod.queue--;
+              const b = JSON.parse(JSON.stringify(tpl));
+              b.tplId = tpl.id;
+              appState.fleet.push(b);
+              changed = true;
+              landDone = true;
+            }
+          } else {
+            if (prod.dockyards <= 0) continue;
+            const stepIC = Math.min(appState.ic, prod.dockyards * (65 / 4));
+            if (stepIC > 0) {
+              appState.ic -= stepIC; prod.progress += stepIC;
+              if (prod.progress >= tpl.ic) { prod.progress -= tpl.ic; const b = JSON.parse(JSON.stringify(tpl)); b.tplId = tpl.id; appState.fleet.push(b); changed = true; }
+            }
           }
         }
-      }
 
-      const prodMult = appState.researched.has('conveyor') ? 2.0 : 1.0;
-      for (const atpl of appState.airTemplates) {
-        const ap = appState.airProduction[atpl.id]; if (!ap || ap.factories <= 0) continue;
-        const step = ap.factories * 65 * prodMult;
-        ap.progress += step;
-        const batches = Math.floor(ap.progress / atpl.ic);
-        if (batches > 0) {
-          ap.progress -= batches * atpl.ic;
-          addAirBatchToFleet(atpl, batches * 50);
-          changed = true;
+        const prodMult = appState.researched.has('conveyor') ? 2.0 : 1.0;
+        for (const atpl of appState.airTemplates) {
+          const ap = appState.airProduction[atpl.id]; if (!ap || ap.factories <= 0) continue;
+          const step = ap.factories * 65 * prodMult;
+          ap.progress += step;
+          const batches = Math.floor(ap.progress / atpl.ic);
+          if (batches > 0) {
+            ap.progress -= batches * atpl.ic;
+            addAirBatchToFleet(atpl, batches * 50);
+            changed = true;
+          }
         }
-      }
 
-      if (changed) {
-        renderPrepFleet();
-        renderAirProdCounts();
-        if (net.mode === 'online' && net.db) net.db.ref(`rooms/${net.roomCode}/intel/${net.role}`).set(appState.fleet);
-      }
-      renderDockyardBars();
+        if (landDone) renderDockyards();
+        if (changed) {
+          renderPrepFleet();
+          renderAirProdCounts();
+          if (net.mode === 'online' && net.db) net.db.ref(`rooms/${net.roomCode}/intel/${net.role}`).set(appState.fleet);
+        }
+        renderDockyardBars();
 
-      appState._secAcc = (appState._secAcc || 0) + 0.25;
-      if (appState._secAcc >= 1) { appState._secAcc -= 1; appState.prepTimeLeft = Math.max(0, appState.prepTimeLeft - 1); renderAgencyReport(); if (appState.prepTimeLeft === 0) triggerPlayerReady(); }
-      updatePrepHUD();
+        appState._secAcc = (appState._secAcc || 0) + 0.25;
+        if (appState._secAcc >= 1) { appState._secAcc -= 1; appState.prepTimeLeft = Math.max(0, appState.prepTimeLeft - 1); renderAgencyReport(); if (appState.prepTimeLeft === 0) triggerPlayerReady(); }
+        updatePrepHUD();
+      } catch (err) {
+        console.error('prepTick error:', err);
+      }
     }
 
     function updatePrepHUD() {
@@ -1144,8 +1157,8 @@
       document.getElementById('res-rifles').textContent = Math.floor(appState.rifles);
       document.getElementById('res-fuel').textContent = Math.floor(appState.fuel) + '%';
       document.getElementById('res-intel').textContent = Math.floor(appState.intelLevel) + '%';
-      const used = (appState.gameMode === 'land' ? appState.rifleFactories : Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0))
-        + Object.values(appState.airProduction).reduce((a, b) => a + b.factories, 0);
+      const used = (appState.gameMode === 'land' ? appState.rifleFactories : Object.values(appState.production).reduce((a, b) => a + (b.dockyards || 0), 0))
+        + Object.values(appState.airProduction).reduce((a, b) => a + (b.factories || 0), 0);
       document.getElementById('res-dockyards').textContent = (appState.totalDockyards - used) + '/' + appState.totalDockyards;
       const m = String(Math.floor(appState.prepTimeLeft / 60)).padStart(2, '0'), s = String(appState.prepTimeLeft % 60).padStart(2, '0');
       document.getElementById('prep-timer').textContent = `${m}:${s}`;
@@ -1218,8 +1231,8 @@
           <div style="text-align:right; color:var(--hoi-gold);" id="apcnt-${atpl.id}">Самол.: ${totalPlanes.toLocaleString('ru-RU')}</div>`;
         row.querySelector('.a-min').onclick = () => { if (ap.factories > 0) { ap.factories--; renderAirProduction(); updatePrepHUD(); } };
         row.querySelector('.a-pls').onclick = () => {
-          const used = (appState.gameMode === 'land' ? appState.rifleFactories : Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0))
-            + Object.values(appState.airProduction).reduce((a, b) => a + b.factories, 0);
+          const used = (appState.gameMode === 'land' ? appState.rifleFactories : Object.values(appState.production).reduce((a, b) => a + (b.dockyards||0), 0))
+            + Object.values(appState.airProduction).reduce((a, b) => a + (b.factories||0), 0);
           if (used < appState.totalDockyards) { ap.factories++; renderAirProduction(); updatePrepHUD(); }
         };
         wrap.appendChild(row);
@@ -1325,7 +1338,7 @@
       const name = document.getElementById('input-template-name').value.trim();
       const st = appState.gameMode === 'land' ? computeLandTemplate(appState.landSlots, name) : computeNavalTemplate(appState.currentHull, appState.currentSlots, name);
       if (appState.xp < st.xpCost) { alert(`Нужно ★${st.xpCost} опыта!`); return; }
-      appState.xp -= st.xpCost; appState.templates.push(st); appState.production[st.id] = { dockyards: 0, progress: 0, training: false };
+      appState.xp -= st.xpCost; appState.templates.push(st); appState.production[st.id] = { dockyards: 0, progress: 0, queue: 0 };
       updatePrepHUD(); renderDockyards(); renderDesigner();
     });
 
@@ -1352,11 +1365,20 @@
     function renderDockyards() {
       const wrap = document.getElementById('dockyards-list'); wrap.innerHTML = '';
       appState.templates.forEach(tpl => {
-        const prod = appState.production[tpl.id] || { dockyards: 0, progress: 0, training: false };
+        const prod = appState.production[tpl.id] || { dockyards: 0, progress: 0, queue: 0 };
         const row = document.createElement('div'); row.className = 'dock-row';
         if (appState.gameMode === 'land') {
-          row.innerHTML = `<div><b style="color:var(--hoi-gold);">${tpl.name}</b><div style="font-size:10px;color:var(--hoi-muted);">${tpl.manpower}ч • ${tpl.rifles}в</div></div><button class="hoi-btn hoi-btn-green btn-train" ${prod.training ? 'disabled' : ''}>${prod.training ? 'Обуч...' : 'Обучить'}</button><div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div><div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
+          const q = prod.queue || 0;
+          row.innerHTML = `
+            <div><b style="color:var(--hoi-gold);">${tpl.name}</b><div style="font-size:10px;color:var(--hoi-muted);">${tpl.manpower}ч • ${tpl.rifles}в</div></div>
+            <div style="display:flex; gap:3px; align-items:center;">
+              <button class="hoi-btn hoi-btn-green btn-train" style="flex:1; padding:4px 6px;">${q > 0 ? `+1 (${q})` : 'Обучить'}</button>
+              ${q > 0 ? '<button class="hoi-btn btn-cancel" style="padding:4px 6px; color:#fca5a5;">✕</button>' : ''}
+            </div>
+            <div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div>
+            <div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
           row.querySelector('.btn-train').onclick = () => trainLandDivision(tpl);
+          if (q > 0) row.querySelector('.btn-cancel').onclick = () => cancelLandTraining(tpl);
         } else {
           row.innerHTML = `<div><b style="color:var(--hoi-gold);">${tpl.name}</b> <small style="color:var(--hoi-muted);">(${tpl.hullId}•${tpl.ic})</small></div><div style="display:flex; gap:4px; align-items:center;"><button class="hoi-btn d-min">-</button><span style="min-width:20px; text-align:center;">${prod.dockyards}</span><button class="hoi-btn d-pls">+</button></div><div class="hoi-prog"><div class="hoi-prog-fill" id="pfill-${tpl.id}"></div><div class="hoi-prog-txt" id="ptext-${tpl.id}">0%</div></div><div style="text-align:right; color:var(--hoi-cyan);">В строю: ${appState.fleet.filter(s => s.tplId === tpl.id).length}</div>`;
           row.querySelector('.d-min').onclick = () => assignDockyard(tpl.id, -1);
@@ -1364,17 +1386,33 @@
         }
         wrap.appendChild(row);
       });
+      renderDockyardBars();
     }
 
     function trainLandDivision(tpl) {
       if (appState.manpower < tpl.manpower) { alert(`Нужно ${tpl.manpower} людей!`); return; }
       if (appState.rifles < tpl.rifles) { alert(`Нужно ${tpl.rifles} винтовок!`); return; }
-      appState.manpower -= tpl.manpower; appState.rifles -= tpl.rifles;
-      appState.production[tpl.id].training = true; appState.production[tpl.id].progress = 0; renderDockyards(); updatePrepHUD();
+      appState.manpower -= tpl.manpower;
+      appState.rifles -= tpl.rifles;
+      const prod = appState.production[tpl.id];
+      prod.queue = (prod.queue || 0) + 1;
+      renderDockyards();
+      updatePrepHUD();
+    }
+
+    function cancelLandTraining(tpl) {
+      const prod = appState.production[tpl.id];
+      if (!prod || !prod.queue) return;
+      appState.manpower += tpl.manpower * prod.queue;
+      appState.rifles += tpl.rifles * prod.queue;
+      prod.queue = 0;
+      prod.progress = 0;
+      renderDockyards();
+      updatePrepHUD();
     }
 
     function assignDockyard(id, delta) {
-      const used = Object.values(appState.production).reduce((a, b) => a + b.dockyards, 0) + Object.values(appState.airProduction).reduce((a, b) => a + b.factories, 0);
+      const used = Object.values(appState.production).reduce((a, b) => a + (b.dockyards||0), 0) + Object.values(appState.airProduction).reduce((a, b) => a + (b.factories||0), 0);
       const prod = appState.production[id]; if (!prod || (delta > 0 && used >= appState.totalDockyards) || (delta < 0 && prod.dockyards <= 0)) return;
       prod.dockyards += delta; renderDockyards(); updatePrepHUD();
     }
@@ -1463,7 +1501,6 @@
       });
     }
 
-    // OPTIMIZED & BALANCED AIR SQUADRON SPAWNER (DIMINISHING RETURNS SO AVIATION IS NOT OP)
     const MAX_AIR_SQUADRONS = 18;
     function spawnAirSquadron(templates, team, startX) {
       const isMine = team === myTeamId();
@@ -1489,7 +1526,6 @@
         for (let f = 0; f < squads; f++) {
           const cnt = baseCount + (rem > 0 ? 1 : 0);
           if (rem > 0) rem--;
-          // Non-linear combat scaling (diminishing returns) prevents instant 1-shot wipes
           const airScale = Math.pow(Math.max(1, cnt / 10), 0.72);
           const strikeScale = Math.pow(Math.max(1, cnt / 10), 0.56);
           const hpScale = Math.max(1, cnt / 10);
@@ -1603,7 +1639,6 @@
       return cap === 0 ? 1 : Math.min(1, scr / (cap * 2.5));
     }
 
-    // SMART TACTICAL AI (Cover-seeking, Smoke screens, Focus fire)
     function runSmartAI() {
       const aiUnits = battle.ships.filter(s => s.team === 'enemy' && s.alive);
       const playerUnits = battle.ships.filter(s => s.team === 'ally' && s.alive).sort((a, b) => a.hp - b.hp);
@@ -1611,14 +1646,11 @@
 
       if (playerUnits.length) {
         aiUnits.forEach(s => {
-          // Focus weakest / high-value target
           s.focusId = playerUnits[0].id;
-          // Pop smoke when damaged
           if (appState.gameMode === 'naval' && s.hp < s.maxHp * 0.65 && s.smokeCd <= 0) {
             s.smokeCd = 22;
             battle.smokes.push({ x: s.x, y: s.y, r: 105, life: 11 });
           }
-          // Move land units into cover if not already in cover
           if (appState.gameMode === 'land' && !isInCover(s.x, s.y) && s.wpX === null) {
             const covers = (TERRAIN_ZONES[appState.mapId] || []).filter(z => z.type === 'urban' || z.type === 'forest');
             if (covers.length) {
@@ -1644,7 +1676,6 @@
         if (battle.aiTimer <= 0) { battle.aiTimer = 1.6; runSmartAI(); }
       }
 
-      // Air Squadrons Combat
       for (let i = 0; i < battle.planes.length; i++) {
         const pl = battle.planes[i];
         if (!pl.alive) continue;
@@ -1691,7 +1722,7 @@
           pl.angle += Math.max(-2.8*dt, Math.min(2.8*dt, diff));
           if (dx * dx + dy * dy < pl.range * pl.range && pl.cd <= 0) {
             const isDogfight = (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV');
-            pl.cd = isDogfight ? 1.1 : 2.4; // Balanced bombing/torpedo run cooldown
+            pl.cd = isDogfight ? 1.1 : 2.4;
             if (isDogfight) {
               tgt.hp -= pl.airAtk;
               if (tgt.maxHp > 0) tgt.count = Math.max(1, Math.ceil((tgt.hp / tgt.maxHp) * tgt.count));
@@ -1704,7 +1735,6 @@
               }
             } else {
               let dmg = appState.gameMode === 'land' ? pl.groundAtk : pl.navalAtk;
-              // Cover & Smoke reduce air strike damage by 40%
               if (isInCover(tgt.x, tgt.y) || battle.smokes.some(sm => Math.hypot(sm.x-tgt.x,sm.y-tgt.y)<=sm.r)) dmg *= 0.6;
               tgt.hp = Math.max(0, tgt.hp - dmg);
               if (tgt.hp <= 0) tgt.alive = false;
@@ -1716,13 +1746,11 @@
         pl.y = Math.max(40, Math.min(WORLD_H - 40, pl.y + Math.sin(pl.angle) * pl.speed * dt));
       }
 
-      // Surface Ships & Land Divisions (with Anti-Air defense!)
       for (const s of battle.ships) {
         if (!s.alive) continue;
         s.gunCd = Math.max(0, s.gunCd - dt); s.aaCd = Math.max(0, s.aaCd - dt);
         s.torpCd = Math.max(0, s.torpCd - dt); s.smokeCd = Math.max(0, s.smokeCd - dt);
 
-        // AA Fire against nearby enemy planes
         if (s.aaCd <= 0 && s.aaAtk > 0) {
           const enemyAir = battle.planes.find(pl => pl.alive && pl.team !== s.team && (pl.x-s.x)**2 + (pl.y-s.y)**2 < 260*260);
           if (enemyAir) {
