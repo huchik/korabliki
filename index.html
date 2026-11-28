@@ -723,9 +723,6 @@
       air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 70, agility: -6 }
     };
 
-    // =========================================================================
-    // CACHED PSEUDO-3D SPRITES (SHIPS, TANKS, INFANTRY, AIRCRAFT)
-    // =========================================================================
     const AIR_SPRITES = {};
     const SHIP_3D_SPRITES = {};
     const LAND_3D_SPRITES = {};
@@ -917,7 +914,6 @@
         if (b.accuracy) accuracy += b.accuracy;
         if (bId === 'vdv') isVdv = true; if (bId === 'arm') hasArm = true;
       });
-      // Authentic HOI4 Organization: average of combat battalions (tanks+arty without infantry = super low org!)
       const maxOrg = batCount > 0 ? Math.max(8, Math.round(orgSum / batCount)) : 10;
       const hullId = hasArm ? 'ARM' : (isVdv ? 'VDV' : 'INF');
       return {
@@ -950,7 +946,7 @@
         name: customName || h.name, hullId: h.id, isScreen: h.isScreen, hasEngine,
         length: h.length, width: h.width, turnRate: hasEngine ? h.turnRate : 0,
         hp: Math.round(hp), maxOrg: 100, armor: Math.round(armor),
-        speed: hasEngine ? Math.max(8, Math.round(speed)) : 0, // NO TURBINE = CANNOT SAIL!
+        speed: hasEngine ? Math.max(8, Math.round(speed)) : 0,
         reliability: Math.max(30, Math.min(100, reliability)), visibility,
         range: Math.round(range), ic: Math.round(ic), xpCost, manpower: 200, rifles: 0,
         lightAtk: Math.round(lightAtk), heavyAtk: Math.round(heavyAtk), aaAtk: Math.round(aaAtk), torpAtk: Math.round(torpAtk),
@@ -1639,6 +1635,7 @@
     }
     document.getElementById('btn-ready-battle').addEventListener('click', triggerPlayerReady);
 
+    // DETERMINISTIC UNIT IDs SO HOST & GUEST MATCH 1-TO-1!
     function spawnSquadron(templates, team, startX, startY, angle, dropCoords) {
       return templates.map((tpl, i) => {
         let sx = startX + (team === 'ally' || team === 'host' ? -1 : 1) * Math.floor(i / 4) * 90;
@@ -1650,7 +1647,7 @@
         }
         const maxOrg = tpl.maxOrg || 100;
         return {
-          id: team + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+          id: team + '_' + i,
           team, name: tpl.name, hullId: tpl.hullId, isScreen: tpl.isScreen,
           length: tpl.length, width: tpl.width, turnRate: tpl.turnRate || 0,
           maxHp: tpl.hp, hp: tpl.hp, maxOrg, org: maxOrg, armor: tpl.armor,
@@ -1763,11 +1760,31 @@
     function isInCover(x, y) { return (TERRAIN_ZONES[appState.mapId] || []).some(z => (z.type === 'urban' || z.type === 'forest') && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h); }
     function setupHostSync() { net.db.ref(`rooms/${net.roomCode}/guestOrders`).on('child_added', s => { if (s.val()) applyOrderToShips(s.val()); s.ref.remove(); }); }
     function setupGuestSync() {
-      net.db.ref(`rooms/${net.roomCode}/snapshot`).on('value', snap => {
+      const roomRef = net.db.ref(`rooms/${net.roomCode}`);
+      roomRef.child('snapshot').on('value', snap => {
         const d = snap.val(); if (!d) return;
-        if (d.ships) d.ships.forEach(r => { const l = battle.ships.find(x => x.id === r.id); if (l) { l._tx = r.x; l._ty = r.y; l._ta = r.a; l.hp = r.hp; l.org = r.org; l.alive = r.alive; l.dmgDealt = r.dd || 0; } });
+        if (d.ships) {
+          d.ships.forEach((r, idx) => {
+            const l = battle.ships.find(x => x.id === r.id) || battle.ships[idx];
+            if (l) {
+              l._tx = r.x; l._ty = r.y; l._ta = r.a;
+              l.hp = r.hp; l.org = r.org; l.alive = r.alive; l.dmgDealt = r.dd || 0;
+            }
+          });
+        }
         if (d.planes) battle.planes = d.planes;
-        if (d.smokes) battle.smokes = d.smokes; if (d.torps) battle.torpedoes = d.torps; if (d.projs) battle.projectiles = d.projs;
+        if (d.smokes) battle.smokes = d.smokes;
+        if (d.torps) battle.torpedoes = d.torps;
+        if (d.projs) battle.projectiles = d.projs;
+      });
+      roomRef.child('result').on('value', snap => {
+        const res = snap.val();
+        if (!res || !battle.running) return;
+        battle.running = false;
+        const win = res.winnerTeam === myTeamId();
+        const gained = appState.gameMode === 'air' ? (win ? 140 : 50) : (win ? 120 : 45);
+        awardProfileXP(gained, win);
+        showVictoryScreen(win, gained);
       });
     }
     function pushHostSnapshot(now) {
@@ -1837,8 +1854,17 @@
       battle.parachutes.forEach(p => { p.life -= effDt; p.y += (p.targetY - p.y) * Math.min(1, effDt * 1.8); });
       battle.parachutes = battle.parachutes.filter(p => p.life > 0);
       if (net.mode === 'online' && net.role === 'guest') {
-        battle.ships.forEach(s => { if (s._tx !== undefined) { s.x += (s._tx - s.x)*Math.min(1,effDt*12); s.y += (s._ty - s.y)*Math.min(1,effDt*12); let d=s._ta-s.angle; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; s.angle+=d*Math.min(1,effDt*12); } });
-        checkBattleOutcome(); return;
+        battle.ships.forEach(s => {
+          if (s._tx !== undefined) {
+            s.x += (s._tx - s.x) * Math.min(1, effDt * 12);
+            s.y += (s._ty - s.y) * Math.min(1, effDt * 12);
+            let d = s._ta - s.angle;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            s.angle += d * Math.min(1, effDt * 12);
+          }
+        });
+        return;
       }
       if (net.mode === 'demo') {
         battle.aiTimer -= effDt;
@@ -1893,7 +1919,6 @@
             const isDogfight = (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV');
             pl.cd = isDogfight ? 1.1 : 2.4;
             if (isDogfight) {
-              // Agility difference mitigates damage up to 40%
               const agilFactor = Math.max(0.6, Math.min(1.25, 1 + ((pl.agility || 30) - (tgt.agility || 30)) * 0.008));
               tgt.hp -= pl.airAtk * agilFactor;
               if (tgt.maxHp > 0) tgt.count = Math.max(1, Math.ceil((tgt.hp / tgt.maxHp) * tgt.count));
@@ -1923,7 +1948,6 @@
         s.gunCd = Math.max(0, s.gunCd - effDt); s.aaCd = Math.max(0, s.aaCd - effDt);
         s.torpCd = Math.max(0, s.torpCd - effDt); s.smokeCd = Math.max(0, s.smokeCd - effDt);
 
-        // Organization recovery (when org > 0 or slowly recovering when broken)
         if (s.org < s.maxOrg) s.org = Math.min(s.maxOrg, s.org + 2.2 * effDt);
         const isDeorged = appState.gameMode === 'land' && s.org < 3;
 
@@ -2046,6 +2070,7 @@
     }
 
     function checkBattleOutcome() {
+      if (!battle.running) return;
       const m = myTeamId();
       if (appState.gameMode === 'air') {
         const myP = battle.planes.filter(p => p.team === m && p.alive).length;
@@ -2053,6 +2078,10 @@
         if (myP === 0 || opP === 0) {
           battle.running = false;
           const win = myP > 0;
+          const winnerTeam = win ? m : (m === 'host' ? 'guest' : 'enemy');
+          if (net.mode === 'online' && net.role === 'host' && net.db) {
+            net.db.ref(`rooms/${net.roomCode}/result`).set({ winnerTeam, at: Date.now() });
+          }
           const gained = win ? 140 : 50;
           awardProfileXP(gained, win);
           showVictoryScreen(win, gained);
@@ -2063,6 +2092,10 @@
       if (myAlive.length === 0 || opAlive.length === 0) {
         battle.running = false;
         const win = myAlive.length > 0;
+        const winnerTeam = win ? m : (m === 'host' ? 'guest' : 'enemy');
+        if (net.mode === 'online' && net.role === 'host' && net.db) {
+          net.db.ref(`rooms/${net.roomCode}/result`).set({ winnerTeam, at: Date.now() });
+        }
         const gained = win ? 120 : 45;
         awardProfileXP(gained, win);
         showVictoryScreen(win, gained);
