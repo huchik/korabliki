@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Атлантическоя чудо: возмездие Пушилина</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#12161b" />
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -84,6 +86,8 @@
     .hoi-btn.active { border-color: var(--hoi-gold); box-shadow: inset 0 0 8px rgba(215,182,107,0.4); color: var(--hoi-gold); }
     .hoi-btn-green { background: linear-gradient(180deg, #3a6b35 0%, #20421d 100%); border-color: #629e5b; }
     .hoi-btn-gold { background: linear-gradient(180deg, #8e7036 0%, #57431d 100%); border-color: var(--hoi-gold); }
+
+    .spd-btn { min-height: 26px; padding: 2px 7px; font-size: 11px; }
 
     select, input[type="text"] {
       font-family: var(--font-ui);
@@ -348,7 +352,7 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <b style="color:var(--hoi-cyan); font-size:13px;">ТАКТИЧЕСКИЙ ИИ-ШТАБ</b>
-          <p style="color:var(--hoi-muted);">Умный ИИ адаптирует состав под твой флот/ВВС, ставит дымы, занимает укрытия и прикрывает небо ПВО.</p>
+          <p style="color:var(--hoi-muted);">Умный ИИ, 3D-модельки техники и кораблей при приближении, массовая авиация и ПВО.</p>
           <button id="btn-solo-ai" class="hoi-btn hoi-btn-green" style="padding:12px; margin-top:auto;">
             Бой против Тактического ИИ
           </button>
@@ -382,7 +386,14 @@
         </button>
       </div>
 
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:5px;">
+        <div class="hoi-res-pill" id="hoi-clock" style="color:#f0e6d2; border-color:var(--hoi-gold);">12:00, 1 СЕН 1939</div>
+        <div id="speed-controls" style="display:flex; gap:2px;">
+          <button class="hoi-btn spd-btn" data-spd="0">||</button>
+          <button class="hoi-btn spd-btn active" data-spd="1">1x</button>
+          <button class="hoi-btn spd-btn" data-spd="2">2x</button>
+          <button class="hoi-btn spd-btn" data-spd="3">3x</button>
+        </div>
         <button id="btn-pick-drop" class="hoi-btn hoi-btn-gold" style="display:none;">Точка высадки</button>
         <span id="prep-opponent-status" style="color:var(--hoi-muted); font-size:11px;">Подготовка</span>
         <div class="hoi-res-pill" id="prep-timer" style="color:var(--hoi-gold);">03:00</div>
@@ -572,6 +583,7 @@
       <button class="hoi-btn fmt-btn" data-fmt="dispersed">Рассред.</button>
       <button class="hoi-btn tac-btn active" data-tac="keep_range">Дист.</button>
       <button class="hoi-btn tac-btn" data-tac="torpedo_run">Штурм</button>
+      <span id="hud-screening" style="margin-left:auto; color:var(--hoi-cyan); font-weight:700; font-size:11px; white-space:nowrap;">Экран: 100%</span>
     </div>
 
     <div id="hud-bottom" class="battle-hud-bottom" style="display:none;"></div>
@@ -596,6 +608,10 @@
   </div>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
     const firebaseConfig = {
       apiKey: "AIzaSyABp-bcEdoIfp9mPI5c_pR2tT2owUsghAk",
       authDomain: "morskoy-boy-58118.firebaseapp.com",
@@ -660,10 +676,10 @@
     ];
 
     const NAVAL_HULLS = {
-      DD: { id: 'DD', name: 'Эсминец (DD)', isScreen: true, baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseIC: 450, baseAA: 12, turnRate: 2.3, length: 28, width: 7, topCount: 3, botCount: 3 },
-      CL: { id: 'CL', name: 'Лёгкий крейсер (CL)', isScreen: true, baseHP: 950, baseArmor: 16, baseSpeed: 29, baseRange: 480, baseIC: 900, baseAA: 28, turnRate: 1.5, length: 38, width: 10, topCount: 4, botCount: 3 },
-      CA: { id: 'CA', name: 'Тяжёлый крейсер (CA)', isScreen: false, baseHP: 1650, baseArmor: 34, baseSpeed: 24, baseRange: 580, baseIC: 1450, baseAA: 36, turnRate: 1.0, length: 48, width: 12, topCount: 4, botCount: 4 },
-      BB: { id: 'BB', name: 'Линкор (BB)', isScreen: false, baseHP: 3400, baseArmor: 68, baseSpeed: 18, baseRange: 720, baseIC: 2600, baseAA: 55, turnRate: 0.55, length: 62, width: 16, topCount: 5, botCount: 5 }
+      DD: { id: 'DD', name: 'Эсминец (DD)', isScreen: true, baseHP: 420, baseArmor: 5, baseSpeed: 34, baseRange: 380, baseIC: 450, baseAA: 12, turnRate: 2.3, length: 34, width: 8, topCount: 3, botCount: 3 },
+      CL: { id: 'CL', name: 'Лёгкий крейсер (CL)', isScreen: true, baseHP: 950, baseArmor: 16, baseSpeed: 29, baseRange: 480, baseIC: 900, baseAA: 28, turnRate: 1.5, length: 48, width: 12, topCount: 4, botCount: 3 },
+      CA: { id: 'CA', name: 'Тяжёлый крейсер (CA)', isScreen: false, baseHP: 1650, baseArmor: 34, baseSpeed: 24, baseRange: 580, baseIC: 1450, baseAA: 36, turnRate: 1.0, length: 56, width: 14, topCount: 4, botCount: 4 },
+      BB: { id: 'BB', name: 'Линкор (BB)', isScreen: false, baseHP: 3400, baseArmor: 68, baseSpeed: 18, baseRange: 720, baseIC: 2600, baseAA: 55, turnRate: 0.55, length: 74, width: 19, topCount: 5, botCount: 5 }
     };
 
     const NAVAL_MODULES = {
@@ -706,22 +722,31 @@
       air_armor: { name: 'Бронеспинка', short: 'Броня', xp: 8, ic: 45, hp: 70 }
     };
 
+    // =========================================================================
+    // CACHED PSEUDO-3D SPRITES (SHIPS, TANKS, INFANTRY, AIRCRAFT)
+    // =========================================================================
     const AIR_SPRITES = {};
-    function buildAirSprites() {
+    const SHIP_3D_SPRITES = {};
+    const LAND_3D_SPRITES = {};
+
+    function buildAll3DSprites() {
+      // 1. 3D Aircraft Sprites
       ['FTR', 'CAS', 'NAV'].forEach(hullId => {
         [true, false].forEach(isMine => {
           const c = document.createElement('canvas');
-          c.width = 76; c.height = 68;
+          c.width = 86; c.height = 76;
           const g = c.getContext('2d');
-          g.translate(42, 34);
+          g.translate(46, 38);
           const mainCol = isMine ? '#3b82f6' : '#dc2626';
           const darkCol = isMine ? '#1e3a8a' : '#7f1d1d';
           const wingTrim = isMine ? '#93c5fd' : '#fca5a5';
 
-          g.fillStyle = 'rgba(0,0,0,0.3)';
-          g.beginPath(); g.ellipse(-4, 14, 14, 6, 0, 0, Math.PI * 2); g.fill();
+          // Ground shadow (gives 3D altitude)
+          g.fillStyle = 'rgba(0,0,0,0.34)';
+          g.beginPath(); g.ellipse(-6, 18, 16, 7, 0, 0, Math.PI * 2); g.fill();
+          // Contrails
           g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.5;
-          g.beginPath(); g.moveTo(-12, -10); g.lineTo(-36, -10); g.moveTo(-12, 10); g.lineTo(-36, 10); g.stroke();
+          g.beginPath(); g.moveTo(-12, -10); g.lineTo(-40, -10); g.moveTo(-12, 10); g.lineTo(-40, 10); g.stroke();
 
           if (hullId === 'NAV') {
             g.fillStyle = darkCol; g.strokeStyle = wingTrim; g.lineWidth = 1.2;
@@ -754,8 +779,139 @@
           AIR_SPRITES[`${hullId}_${isMine}`] = c;
         });
       });
+
+      // 2. 3D Extruded Ship Models (DD, CL/CA, BB)
+      Object.values(NAVAL_HULLS).forEach(h => {
+        [true, false].forEach(isMine => {
+          const c = document.createElement('canvas');
+          c.width = 160; c.height = 76;
+          const g = c.getContext('2d');
+          g.translate(80, 38);
+          const L = h.length * 1.45, W = h.width * 1.45;
+          const hullCol = isMine ? '#2f5b82' : '#782e2e';
+          const deckCol = isMine ? '#6e5c45' : '#634d44';
+          const superCol = isMine ? '#93c5fd' : '#fca5a5';
+          const steelCol = '#cbd5e1';
+
+          // Water shadow
+          g.fillStyle = 'rgba(0,0,0,0.45)';
+          g.beginPath();
+          g.moveTo(L*0.58 + 3, 4); g.quadraticCurveTo(L*0.2 + 3, W*0.55 + 4, -L*0.5 + 3, W*0.42 + 4);
+          g.lineTo(-L*0.5 + 3, -W*0.42 + 4); g.quadraticCurveTo(L*0.2 + 3, -W*0.55 + 4, L*0.58 + 3, 4);
+          g.closePath(); g.fill();
+
+          // Lower 3D hull side (extruded)
+          g.fillStyle = '#18222d';
+          g.beginPath();
+          g.moveTo(L*0.56, 2); g.quadraticCurveTo(L*0.2, W*0.52 + 2, -L*0.5, W*0.4 + 2);
+          g.lineTo(-L*0.5, -W*0.4 + 2); g.quadraticCurveTo(L*0.2, -W*0.52 + 2, L*0.56, 2);
+          g.closePath(); g.fill();
+
+          // Main armored hull
+          g.fillStyle = hullCol; g.strokeStyle = superCol; g.lineWidth = 1.4;
+          g.beginPath();
+          g.moveTo(L*0.56, 0); g.quadraticCurveTo(L*0.2, W*0.52, -L*0.5, W*0.4);
+          g.lineTo(-L*0.52, 0); g.lineTo(-L*0.5, -W*0.4); g.quadraticCurveTo(L*0.2, -W*0.52, L*0.56, 0);
+          g.closePath(); g.fill(); g.stroke();
+
+          // Teak/Steel Deck
+          g.fillStyle = deckCol;
+          g.beginPath();
+          g.moveTo(L*0.48, 0); g.quadraticCurveTo(L*0.18, W*0.38, -L*0.44, W*0.3);
+          g.lineTo(-L*0.44, -W*0.3); g.quadraticCurveTo(L*0.18, -W*0.38, L*0.48, 0);
+          g.closePath(); g.fill();
+
+          // Superstructure (3D stacked tiers)
+          g.fillStyle = '#334155'; g.strokeStyle = '#0f172a'; g.lineWidth = 1;
+          g.fillRect(-L*0.22, -W*0.22 - 2, L*0.36, W*0.44);
+          g.strokeRect(-L*0.22, -W*0.22 - 2, L*0.36, W*0.44);
+          // Bridge tower
+          g.fillStyle = steelCol;
+          g.fillRect(L*0.02, -W*0.15 - 4, L*0.14, W*0.3);
+          // Funnels
+          g.fillStyle = '#1e293b';
+          g.beginPath(); g.arc(-L*0.06, -3, W*0.14, 0, Math.PI*2); g.fill();
+          if (h.id !== 'DD') {
+            g.beginPath(); g.arc(-L*0.17, -3, W*0.13, 0, Math.PI*2); g.fill();
+          }
+
+          // 3D Gun Turrets + Barrels
+          const drawTurret = (tx, ty, size, barrels) => {
+            g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(tx - size + 1, ty - size*0.7 + 2, size*2, size*1.4);
+            g.fillStyle = steelCol; g.strokeStyle = '#0f172a'; g.lineWidth = 1;
+            g.fillRect(tx - size, ty - size*0.7 - 2, size*2, size*1.4);
+            g.strokeRect(tx - size, ty - size*0.7 - 2, size*2, size*1.4);
+            g.strokeStyle = '#e2e8f0'; g.lineWidth = 1.6;
+            for (let b = 0; b < barrels; b++) {
+              const by = ty - 2 + (b - (barrels-1)/2) * 2.6;
+              g.beginPath(); g.moveTo(tx + size, by); g.lineTo(tx + size + (h.id==='BB'?11:7), by); g.stroke();
+            }
+          };
+
+          if (h.id === 'DD') {
+            drawTurret(L*0.26, 0, 3.5, 1);
+            drawTurret(-L*0.34, 0, 3.5, 1);
+            // Torpedo tubes amidships
+            g.fillStyle = '#fb923c'; g.fillRect(-L*0.02, -4, 6, 8);
+          } else if (h.id === 'CL' || h.id === 'CA') {
+            drawTurret(L*0.28, 0, 4.5, 2);
+            drawTurret(L*0.16, 0, 4.2, 2);
+            drawTurret(-L*0.33, 0, 4.5, 2);
+          } else {
+            // BB Battleship: 3 triple turrets + secondary turrets
+            drawTurret(L*0.31, 0, 5.8, 3);
+            drawTurret(L*0.18, 0, 5.5, 3);
+            drawTurret(-L*0.34, 0, 5.8, 3);
+            drawTurret(0, -W*0.34, 2.5, 1);
+            drawTurret(0, W*0.34, 2.5, 1);
+          }
+          SHIP_3D_SPRITES[`${h.id}_${isMine}`] = c;
+        });
+      });
+
+      // 3. 3D Land Models (ARM Tank & INF/VDV Squad)
+      ['ARM', 'INF', 'VDV'].forEach(hullId => {
+        [true, false].forEach(isMine => {
+          const c = document.createElement('canvas');
+          c.width = 76; c.height = 68;
+          const g = c.getContext('2d');
+          g.translate(38, 34);
+          const col = isMine ? '#2563eb' : '#b91c1c';
+          const light = isMine ? '#60a5fa' : '#f87171';
+
+          if (hullId === 'ARM') {
+            // 3D Tank
+            g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(-15, -10 + 4, 32, 22);
+            // Tracks
+            g.fillStyle = '#111827'; g.fillRect(-16, -12, 32, 5); g.fillRect(-16, 7, 32, 5);
+            // Hull
+            g.fillStyle = col; g.strokeStyle = light; g.lineWidth = 1.2;
+            g.fillRect(-14, -9, 28, 18); g.strokeRect(-14, -9, 28, 18);
+            // Raised 3D Turret + Gun Barrel
+            g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(2, 2, 8, 0, Math.PI*2); g.fill();
+            g.fillStyle = light; g.beginPath(); g.arc(0, -2, 7.5, 0, Math.PI*2); g.fill(); g.stroke();
+            g.strokeStyle = '#e2e8f0'; g.lineWidth = 2.6;
+            g.beginPath(); g.moveTo(6, -2); g.lineTo(24, -2); g.stroke();
+          } else {
+            // 3D Infantry / VDV 3-soldier squad
+            const positions = [[-8, -7], [7, -4], [-4, 8]];
+            positions.forEach(([sx, sy]) => {
+              g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(sx + 2, sy + 5, 5, 3, 0, 0, Math.PI*2); g.fill();
+              // Shoulders
+              g.fillStyle = col; g.fillRect(sx - 4, sy - 3, 8, 6);
+              // Rifle
+              g.strokeStyle = '#cbd5e1'; g.lineWidth = 1.6;
+              g.beginPath(); g.moveTo(sx + 2, sy); g.lineTo(sx + 11, sy - 2); g.stroke();
+              // 3D Helmet
+              g.fillStyle = hullId === 'VDV' ? '#38bdf8' : light;
+              g.beginPath(); g.arc(sx, sy - 2, 3.8, 0, Math.PI*2); g.fill();
+            });
+          }
+          LAND_3D_SPRITES[`${hullId}_${isMine}`] = c;
+        });
+      });
     }
-    buildAirSprites();
+    buildAll3DSprites();
 
     function computeAirTemplate(hullId, slotsMap, customName) {
       const h = AIR_HULLS[hullId] || AIR_HULLS.FTR;
@@ -824,6 +980,7 @@
       ic: 15000, xp: 150, fuel: 100, manpower: 50000, rifles: 3000,
       rifleFactories: 5, totalDockyards: 10, prepTimeLeft: 180,
       intelLevel: 15, autoExercise: false, playerReady: false, opponentReady: false,
+      gameSpeed: 1, hoiHour: 12, hoiDay: 1, hoiMonthIdx: 8,
       currentHull: 'DD', currentSlots: {}, activeSlotKey: 't0',
       landSlots: { s0: 'sup_recon', c0: 'inf', c1: 'inf', c2: 'inf', c3: 'art' }, activeLandSlot: 'c0',
       airHull: 'FTR', airSlots: { a0: 'hmg', a1: 'air_eng' }, activeAirSlot: 'a0',
@@ -831,6 +988,28 @@
       researched: new Set(),
       templates: [], airTemplates: [], production: {}, airProduction: {}, fleet: [], airFleet: [], enemyIntelFleet: [], _secAcc: 0
     };
+
+    const MONTHS_RU = ['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
+    function updateHoiClock(dt) {
+      appState._clockAcc = (appState._clockAcc || 0) + dt * (net.mode === 'demo' ? appState.gameSpeed : 1);
+      if (appState._clockAcc >= 0.4) {
+        appState._clockAcc = 0;
+        appState.hoiHour++;
+        if (appState.hoiHour >= 24) { appState.hoiHour = 0; appState.hoiDay++; }
+        if (appState.hoiDay > 30) { appState.hoiDay = 1; appState.hoiMonthIdx = (appState.hoiMonthIdx + 1) % 12; }
+        const hStr = String(appState.hoiHour).padStart(2, '0') + ':00';
+        document.getElementById('hoi-clock').textContent = `${hStr}, ${appState.hoiDay} ${MONTHS_RU[appState.hoiMonthIdx]} 1939`;
+      }
+    }
+
+    document.querySelectorAll('.spd-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (net.mode === 'online') return;
+        document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        appState.gameSpeed = Number(btn.dataset.spd);
+      });
+    });
 
     function setLobbyMode(mode, defaultMap) {
       appState.gameMode = mode;
@@ -974,6 +1153,8 @@
       appState.autoExercise = false; appState._secAcc = 0; appState.fleet = []; appState.airFleet = [];
       appState.production = {}; appState.airProduction = {}; appState.pickingDropPoint = false;
       appState.dropPoint = { x: 1320, y: 720 }; appState.researched = new Set();
+      appState.gameSpeed = 1; appState.hoiHour = 12; appState.hoiDay = 1; appState.hoiMonthIdx = 8;
+      document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('active', b.dataset.spd === '1'));
       document.getElementById('btn-auto-exercise').textContent = 'Авто: ВЫКЛ';
       document.getElementById('exercise-log').innerHTML = ''; document.getElementById('hud-bottom').innerHTML = '';
     }
@@ -1022,6 +1203,7 @@
       appState.enemyIntelFleet = net.mode === 'demo' ? buildAIFleet() : [];
 
       const isLand = appState.gameMode === 'land', isAirOnly = appState.gameMode === 'air';
+      document.getElementById('speed-controls').style.display = net.mode === 'online' ? 'none' : 'flex';
       document.getElementById('nav-btn-designer').style.display = isAirOnly ? 'none' : 'flex';
       document.getElementById('main-prod-section').style.display = isAirOnly ? 'none' : 'flex';
       document.getElementById('designer-win-title').textContent = isLand ? 'DIVISION // Конструктор дивизии' : 'Конструктор кораблей';
@@ -1075,45 +1257,36 @@
 
     function addAirBatchToFleet(atpl, batchCount) {
       const existing = appState.airFleet.find(w => w.tplId === atpl.id);
-      if (existing) {
-        existing.count = (existing.count || 50) + batchCount;
-      } else {
-        const wing = JSON.parse(JSON.stringify(atpl));
-        wing.tplId = atpl.id;
-        wing.count = batchCount;
-        appState.airFleet.push(wing);
-      }
+      if (existing) existing.count = (existing.count || 50) + batchCount;
+      else { const wing = JSON.parse(JSON.stringify(atpl)); wing.tplId = atpl.id; wing.count = batchCount; appState.airFleet.push(wing); }
     }
 
     function prepTick() {
       if (appState.phase !== 'prep') return;
+      if (net.mode === 'demo' && appState.gameSpeed === 0) return;
+      const spdMult = net.mode === 'demo' ? appState.gameSpeed : 1;
+
       try {
-        appState.fuel = Math.min(100, appState.fuel + 0.75);
-        appState.ic += 15;
-        appState.intelLevel = Math.min(100, appState.intelLevel + 0.15);
-        if (appState.gameMode === 'land') appState.rifles += appState.rifleFactories * 8;
+        appState.fuel = Math.min(100, appState.fuel + 0.75 * spdMult);
+        appState.ic += 15 * spdMult;
+        appState.intelLevel = Math.min(100, appState.intelLevel + 0.15 * spdMult);
+        if (appState.gameMode === 'land') appState.rifles += appState.rifleFactories * 8 * spdMult;
         if (appState.autoExercise && appState.fuel >= 15) runExerciseStep();
 
-        let changed = false;
-        let landDone = false;
+        let changed = false, landDone = false;
         for (const tpl of appState.templates) {
           const prod = appState.production[tpl.id]; if (!prod) continue;
           if (appState.gameMode === 'land') {
             if (!prod.queue || prod.queue <= 0) continue;
-            // Fast division training (~2.5 - 3.5s per division)
-            prod.progress += Math.max(180, tpl.ic * 0.09);
+            prod.progress += Math.max(180, tpl.ic * 0.09) * spdMult;
             if (prod.progress >= tpl.ic) {
-              prod.progress = 0;
-              prod.queue--;
-              const b = JSON.parse(JSON.stringify(tpl));
-              b.tplId = tpl.id;
-              appState.fleet.push(b);
-              changed = true;
-              landDone = true;
+              prod.progress = 0; prod.queue--;
+              const b = JSON.parse(JSON.stringify(tpl)); b.tplId = tpl.id;
+              appState.fleet.push(b); changed = true; landDone = true;
             }
           } else {
             if (prod.dockyards <= 0) continue;
-            const stepIC = Math.min(appState.ic, prod.dockyards * (65 / 4));
+            const stepIC = Math.min(appState.ic, prod.dockyards * (65 / 4) * spdMult);
             if (stepIC > 0) {
               appState.ic -= stepIC; prod.progress += stepIC;
               if (prod.progress >= tpl.ic) { prod.progress -= tpl.ic; const b = JSON.parse(JSON.stringify(tpl)); b.tplId = tpl.id; appState.fleet.push(b); changed = true; }
@@ -1121,7 +1294,7 @@
           }
         }
 
-        const prodMult = appState.researched.has('conveyor') ? 2.0 : 1.0;
+        const prodMult = (appState.researched.has('conveyor') ? 2.0 : 1.0) * spdMult;
         for (const atpl of appState.airTemplates) {
           const ap = appState.airProduction[atpl.id]; if (!ap || ap.factories <= 0) continue;
           const step = ap.factories * 65 * prodMult;
@@ -1136,18 +1309,15 @@
 
         if (landDone) renderDockyards();
         if (changed) {
-          renderPrepFleet();
-          renderAirProdCounts();
+          renderPrepFleet(); renderAirProdCounts();
           if (net.mode === 'online' && net.db) net.db.ref(`rooms/${net.roomCode}/intel/${net.role}`).set(appState.fleet);
         }
         renderDockyardBars();
 
-        appState._secAcc = (appState._secAcc || 0) + 0.25;
-        if (appState._secAcc >= 1) { appState._secAcc -= 1; appState.prepTimeLeft = Math.max(0, appState.prepTimeLeft - 1); renderAgencyReport(); if (appState.prepTimeLeft === 0) triggerPlayerReady(); }
+        appState._secAcc = (appState._secAcc || 0) + 0.25 * spdMult;
+        if (appState._secAcc >= 1) { appState._secAcc -= Math.floor(appState._secAcc); appState.prepTimeLeft = Math.max(0, appState.prepTimeLeft - 1); renderAgencyReport(); if (appState.prepTimeLeft === 0) triggerPlayerReady(); }
         updatePrepHUD();
-      } catch (err) {
-        console.error('prepTick error:', err);
-      }
+      } catch (err) { console.error('prepTick error:', err); }
     }
 
     function updatePrepHUD() {
@@ -1179,9 +1349,7 @@
         if (!done) {
           card.querySelector('button').onclick = () => {
             if (appState.xp < t.costXP) { alert(`Нужно ★${t.costXP} XP!`); return; }
-            appState.xp -= t.costXP;
-            appState.researched.add(t.id);
-            renderResearch(); updatePrepHUD();
+            appState.xp -= t.costXP; appState.researched.add(t.id); renderResearch(); updatePrepHUD();
           };
         }
         wrap.appendChild(card);
@@ -1241,8 +1409,7 @@
 
     function renderAirProdCounts() {
       appState.airTemplates.forEach(atpl => {
-        const el = document.getElementById('apcnt-' + atpl.id);
-        if (!el) return;
+        const el = document.getElementById('apcnt-' + atpl.id); if (!el) return;
         const totalPlanes = appState.airFleet.filter(s => s.tplId === atpl.id).reduce((a, b) => a + (b.count || 50), 0);
         el.textContent = 'Самол.: ' + totalPlanes.toLocaleString('ru-RU');
       });
@@ -1392,12 +1559,10 @@
     function trainLandDivision(tpl) {
       if (appState.manpower < tpl.manpower) { alert(`Нужно ${tpl.manpower} людей!`); return; }
       if (appState.rifles < tpl.rifles) { alert(`Нужно ${tpl.rifles} винтовок!`); return; }
-      appState.manpower -= tpl.manpower;
-      appState.rifles -= tpl.rifles;
+      appState.manpower -= tpl.manpower; appState.rifles -= tpl.rifles;
       const prod = appState.production[tpl.id];
       prod.queue = (prod.queue || 0) + 1;
-      renderDockyards();
-      updatePrepHUD();
+      renderDockyards(); updatePrepHUD();
     }
 
     function cancelLandTraining(tpl) {
@@ -1405,10 +1570,8 @@
       if (!prod || !prod.queue) return;
       appState.manpower += tpl.manpower * prod.queue;
       appState.rifles += tpl.rifles * prod.queue;
-      prod.queue = 0;
-      prod.progress = 0;
-      renderDockyards();
-      updatePrepHUD();
+      prod.queue = 0; prod.progress = 0;
+      renderDockyards(); updatePrepHUD();
     }
 
     function assignDockyard(id, delta) {
@@ -1554,6 +1717,7 @@
       document.getElementById('prep-outliner').style.display = 'none';
       document.getElementById('btn-pick-drop').style.display = 'none';
       document.getElementById('battle-controls-bar').style.display = appState.gameMode === 'air' ? 'none' : 'flex';
+      document.getElementById('hud-screening').style.display = appState.gameMode === 'naval' ? 'inline-block' : 'none';
       document.getElementById('hud-bottom').style.display = 'flex';
 
       let allyT = appState.fleet, enemyT = [], allyAir = appState.airFleet, enemyAir = [];
@@ -1587,7 +1751,7 @@
         if (net.mode === 'online') setupHostSync();
       }
       if (dropPt) {
-        battle.camera = { x: dropPt.x, y: dropPt.y, zoom: window.innerWidth <= 900 ? 0.52 : 0.78 };
+        battle.camera = { x: dropPt.x, y: dropPt.y, zoom: window.innerWidth <= 900 ? 0.52 : 0.9 };
         battle.floatingTexts.push({ x: dropPt.x, y: dropPt.y - 60, text: 'ВЫСАДКА В ГОСТОМЕЛЕ!', color: '#d7b66b', life: 3.5 });
       }
       battle.running = true; buildBattleHUD();
@@ -1665,21 +1829,24 @@
 
     function updateBattleSimulation(dt, now) {
       if (!battle.running) return;
-      battle.parachutes.forEach(p => { p.life -= dt; p.y += (p.targetY - p.y) * Math.min(1, dt * 1.8); });
+      if (net.mode === 'demo' && appState.gameSpeed === 0) return;
+      const effDt = dt * (net.mode === 'demo' ? appState.gameSpeed : 1);
+
+      battle.parachutes.forEach(p => { p.life -= effDt; p.y += (p.targetY - p.y) * Math.min(1, effDt * 1.8); });
       battle.parachutes = battle.parachutes.filter(p => p.life > 0);
       if (net.mode === 'online' && net.role === 'guest') {
-        battle.ships.forEach(s => { if (s._tx !== undefined) { s.x += (s._tx - s.x)*Math.min(1,dt*12); s.y += (s._ty - s.y)*Math.min(1,dt*12); let d=s._ta-s.angle; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; s.angle+=d*Math.min(1,dt*12); } });
+        battle.ships.forEach(s => { if (s._tx !== undefined) { s.x += (s._tx - s.x)*Math.min(1,effDt*12); s.y += (s._ty - s.y)*Math.min(1,effDt*12); let d=s._ta-s.angle; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; s.angle+=d*Math.min(1,effDt*12); } });
         checkBattleOutcome(); return;
       }
       if (net.mode === 'demo') {
-        battle.aiTimer -= dt;
+        battle.aiTimer -= effDt;
         if (battle.aiTimer <= 0) { battle.aiTimer = 1.6; runSmartAI(); }
       }
 
       for (let i = 0; i < battle.planes.length; i++) {
         const pl = battle.planes[i];
         if (!pl.alive) continue;
-        pl.cd = Math.max(0, pl.cd - dt);
+        pl.cd = Math.max(0, pl.cd - effDt);
 
         let tgt = null;
         if (pl.targetId && now < pl.retargetAt) {
@@ -1719,7 +1886,7 @@
           const dx = tgt.x - pl.x, dy = tgt.y - pl.y;
           const ang = Math.atan2(dy, dx);
           let diff = ang - pl.angle; while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
-          pl.angle += Math.max(-2.8*dt, Math.min(2.8*dt, diff));
+          pl.angle += Math.max(-2.8*effDt, Math.min(2.8*effDt, diff));
           if (dx * dx + dy * dy < pl.range * pl.range && pl.cd <= 0) {
             const isDogfight = (tgt.hullId === 'FTR' || tgt.hullId === 'CAS' || tgt.hullId === 'NAV');
             pl.cd = isDogfight ? 1.1 : 2.4;
@@ -1742,14 +1909,14 @@
             }
           }
         }
-        pl.x = (pl.x + Math.cos(pl.angle) * pl.speed * dt + WORLD_W) % WORLD_W;
-        pl.y = Math.max(40, Math.min(WORLD_H - 40, pl.y + Math.sin(pl.angle) * pl.speed * dt));
+        pl.x = (pl.x + Math.cos(pl.angle) * pl.speed * effDt + WORLD_W) % WORLD_W;
+        pl.y = Math.max(40, Math.min(WORLD_H - 40, pl.y + Math.sin(pl.angle) * pl.speed * effDt));
       }
 
       for (const s of battle.ships) {
         if (!s.alive) continue;
-        s.gunCd = Math.max(0, s.gunCd - dt); s.aaCd = Math.max(0, s.aaCd - dt);
-        s.torpCd = Math.max(0, s.torpCd - dt); s.smokeCd = Math.max(0, s.smokeCd - dt);
+        s.gunCd = Math.max(0, s.gunCd - effDt); s.aaCd = Math.max(0, s.aaCd - effDt);
+        s.torpCd = Math.max(0, s.torpCd - effDt); s.smokeCd = Math.max(0, s.smokeCd - effDt);
 
         if (s.aaCd <= 0 && s.aaAtk > 0) {
           const enemyAir = battle.planes.find(pl => pl.alive && pl.team !== s.team && (pl.x-s.x)**2 + (pl.y-s.y)**2 < 260*260);
@@ -1784,15 +1951,15 @@
           else if (dist >= 22) {
             let diff = Math.atan2(gy - s.y, gx - s.x) - s.angle;
             while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
-            s.angle += Math.max(-s.turnRate*dt, Math.min(s.turnRate*dt, diff));
-            s.speed = Math.min(s.maxSpeed, s.speed + s.maxSpeed * 0.7 * dt);
+            s.angle += Math.max(-s.turnRate*effDt, Math.min(s.turnRate*effDt, diff));
+            s.speed = Math.min(s.maxSpeed, s.speed + s.maxSpeed * 0.7 * effDt);
           }
-        } else s.speed = Math.max(0, s.speed - s.maxSpeed * 0.5 * dt);
+        } else s.speed = Math.max(0, s.speed - s.maxSpeed * 0.5 * effDt);
 
-        s.x = Math.max(30, Math.min(WORLD_W-30, s.x + Math.cos(s.angle)*s.speed*dt));
-        s.y = Math.max(30, Math.min(WORLD_H-30, s.y + Math.sin(s.angle)*s.speed*dt));
+        s.x = Math.max(30, Math.min(WORLD_W-30, s.x + Math.cos(s.angle)*s.speed*effDt));
+        s.y = Math.max(30, Math.min(WORLD_H-30, s.y + Math.sin(s.angle)*s.speed*effDt));
 
-        s.wakeTimer -= dt;
+        s.wakeTimer -= effDt;
         if (s.speed > 10 && s.wakeTimer <= 0 && appState.gameMode === 'naval') {
           s.wakeTimer = 0.12;
           if (battle.wakes.length < 150) battle.wakes.push({ x: s.x - Math.cos(s.angle)*s.length*0.5, y: s.y - Math.sin(s.angle)*s.length*0.5, r: s.width*0.5, life: 2.0 });
@@ -1816,7 +1983,7 @@
       }
 
       for (let i = battle.projectiles.length - 1; i >= 0; i--) {
-        const p = battle.projectiles[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt;
+        const p = battle.projectiles[i]; p.x += p.vx*effDt; p.y += p.vy*effDt; p.life -= effDt;
         let hit = false;
         if (!p.visualOnly) {
           for (const s of battle.ships) {
@@ -1836,7 +2003,7 @@
       }
 
       for (let i = battle.torpedoes.length - 1; i >= 0; i--) {
-        const t = battle.torpedoes[i]; t.x += t.vx*dt; t.y += t.vy*dt; t.life -= dt;
+        const t = battle.torpedoes[i]; t.x += t.vx*effDt; t.y += t.vy*effDt; t.life -= effDt;
         let hit = false;
         for (const s of battle.ships) {
           if (!s.alive || s.team === t.team) continue;
@@ -1853,12 +2020,12 @@
         if (hit || t.life <= 0) battle.torpedoes.splice(i, 1);
       }
 
-      battle.smokes.forEach(x => x.life -= dt); battle.smokes = battle.smokes.filter(x => x.life > 0);
-      battle.wakes.forEach(x => { x.life -= dt; x.r += dt*5; }); battle.wakes = battle.wakes.filter(x => x.life > 0);
-      battle.funnelSmoke.forEach(x => { x.life -= dt; x.x += x.vx*dt; x.y += x.vy*dt; x.r += dt*7; }); battle.funnelSmoke = battle.funnelSmoke.filter(x => x.life > 0);
-      battle.splashes.forEach(x => { x.life -= dt; x.r += dt*14; }); battle.splashes = battle.splashes.filter(x => x.life > 0);
-      battle.explosions.forEach(x => x.life -= dt); battle.explosions = battle.explosions.filter(x => x.life > 0);
-      battle.floatingTexts.forEach(x => { x.life -= dt; x.y -= dt*20; }); battle.floatingTexts = battle.floatingTexts.filter(x => x.life > 0);
+      battle.smokes.forEach(x => x.life -= effDt); battle.smokes = battle.smokes.filter(x => x.life > 0);
+      battle.wakes.forEach(x => { x.life -= effDt; x.r += effDt*5; }); battle.wakes = battle.wakes.filter(x => x.life > 0);
+      battle.funnelSmoke.forEach(x => { x.life -= effDt; x.x += x.vx*effDt; x.y += x.vy*effDt; x.r += effDt*7; }); battle.funnelSmoke = battle.funnelSmoke.filter(x => x.life > 0);
+      battle.splashes.forEach(x => { x.life -= effDt; x.r += effDt*14; }); battle.splashes = battle.splashes.filter(x => x.life > 0);
+      battle.explosions.forEach(x => x.life -= effDt); battle.explosions = battle.explosions.filter(x => x.life > 0);
+      battle.floatingTexts.forEach(x => { x.life -= effDt; x.y -= effDt*20; }); battle.floatingTexts = battle.floatingTexts.filter(x => x.life > 0);
 
       pushHostSnapshot(now); checkBattleOutcome();
     }
@@ -1929,6 +2096,7 @@
     function mapRenderLoop(now) {
       if (appState.phase === 'lobby') { rafRunning = false; return; }
       const dt = Math.min(0.05, (now - battle.lastTime) / 1000); battle.lastTime = now;
+      updateHoiClock(dt);
       const pan = 560 / battle.camera.zoom;
       if (battle.keys['KeyW'] || battle.keys['ArrowUp']) battle.camera.y -= pan * dt;
       if (battle.keys['KeyS'] || battle.keys['ArrowDown']) battle.camera.y += pan * dt;
@@ -1998,24 +2166,58 @@
       battle.funnelSmoke.forEach(sm => { ctx.fillStyle = `rgba(20,22,26,${sm.life*0.25})`; ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI*2); ctx.fill(); });
 
       const mine = myTeamId();
+      const use3D = battle.camera.zoom >= 0.85;
+
       battle.ships.forEach(s => {
-        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle);
-        const L = s.length, W = s.width;
-        if (battle.selectedIds.has(s.id) && s.alive) { ctx.strokeStyle = '#d7b66b'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, L*0.75, 0, Math.PI*2); ctx.stroke(); }
-        ctx.fillStyle = !s.alive ? '#1e1616' : (appState.gameMode === 'land' ? '#2c3629' : '#242b33');
-        ctx.strokeStyle = !s.alive ? '#c94040' : (s.team === mine ? '#58b8e8' : '#e05353');
-        ctx.lineWidth = 1.8;
+        const isMine = s.team === mine;
+        ctx.save(); ctx.translate(s.x, s.y);
+        if (battle.selectedIds.has(s.id) && s.alive) {
+          ctx.strokeStyle = '#d7b66b'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 0, s.length * 0.85, 0, Math.PI * 2); ctx.stroke();
+        }
+
         if (appState.gameMode === 'land') {
-          ctx.fillRect(-L/2, -W/2, L, W); ctx.strokeRect(-L/2, -W/2, L, W);
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(s.hullId, 0, 3);
+          if (use3D && s.alive) {
+            ctx.rotate(s.angle);
+            const sp = LAND_3D_SPRITES[`${s.hullId}_${isMine}`] || LAND_3D_SPRITES[`INF_${isMine}`];
+            ctx.drawImage(sp, -38, -34);
+          } else {
+            // HOI4 NATO Counter
+            ctx.fillStyle = !s.alive ? '#1e1616' : (isMine ? '#1d4ed8' : '#991b1b');
+            ctx.strokeStyle = !s.alive ? '#c94040' : '#e2e8f0';
+            ctx.lineWidth = 1.6;
+            ctx.fillRect(-15, -10, 30, 20); ctx.strokeRect(-15, -10, 30, 20);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+            if (s.hullId === 'ARM') {
+              ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+            } else if (s.hullId === 'VDV') {
+              ctx.beginPath(); ctx.arc(0, 2, 6, Math.PI, 0); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(9, 6); ctx.moveTo(9, -6); ctx.lineTo(-9, 6); ctx.stroke();
+            } else {
+              ctx.beginPath(); ctx.moveTo(-11, -7); ctx.lineTo(11, 7); ctx.moveTo(11, -7); ctx.lineTo(-11, 7); ctx.stroke();
+            }
+          }
         } else {
-          ctx.beginPath(); ctx.moveTo(L*0.54, 0); ctx.lineTo(L*0.2, W*0.48); ctx.lineTo(-L*0.48, W*0.42);
-          ctx.lineTo(-L*0.52, 0); ctx.lineTo(-L*0.48, -W*0.42); ctx.lineTo(L*0.2, -W*0.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.rotate(s.angle);
+          if (use3D && s.alive) {
+            const sp3d = SHIP_3D_SPRITES[`${s.hullId}_${isMine}`] || SHIP_3D_SPRITES[`DD_${isMine}`];
+            ctx.drawImage(sp3d, -80, -38);
+          } else {
+            const L = s.length, W = s.width;
+            ctx.fillStyle = !s.alive ? '#1e1616' : '#242b33';
+            ctx.strokeStyle = !s.alive ? '#c94040' : (isMine ? '#58b8e8' : '#e05353');
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(L*0.54, 0); ctx.lineTo(L*0.2, W*0.48); ctx.lineTo(-L*0.48, W*0.42);
+            ctx.lineTo(-L*0.52, 0); ctx.lineTo(-L*0.48, -W*0.42); ctx.lineTo(L*0.2, -W*0.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
         }
         ctx.restore();
+
         if (s.alive) {
-          ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(s.x-18, s.y-W-12, 36, 4);
-          ctx.fillStyle = s.team === mine ? '#4ba352' : '#c94040'; ctx.fillRect(s.x-18, s.y-W-12, 36*(s.hp/s.maxHp), 4);
+          // HOI4 Dual Bars: HP (green) + Organization (amber)
+          ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(s.x - 18, s.y - 24, 36, 7);
+          ctx.fillStyle = isMine ? '#4ba352' : '#c94040'; ctx.fillRect(s.x - 18, s.y - 24, 36 * (s.hp / s.maxHp), 3.5);
+          ctx.fillStyle = '#eab308'; ctx.fillRect(s.x - 18, s.y - 20, 36 * (s.org / 100), 2.5);
         }
       });
 
@@ -2027,14 +2229,14 @@
         ctx.save();
         ctx.translate(pl.x, pl.y);
         ctx.rotate(pl.angle);
-        ctx.drawImage(sprite, -42, -34);
+        ctx.drawImage(sprite, -46, -38);
         ctx.restore();
         if (pl.count > 10) {
           ctx.fillStyle = isMine ? '#93c5fd' : '#fca5a5';
           ctx.font = 'bold 11px monospace';
           ctx.textAlign = 'center';
           const lbl = pl.count >= 1000 ? `×${(pl.count / 1000).toFixed(1)}k` : `×${pl.count}`;
-          ctx.fillText(lbl, pl.x, pl.y + 30);
+          ctx.fillText(lbl, pl.x, pl.y + 32);
         }
       }
 
@@ -2083,7 +2285,7 @@
     }
 
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('wheel', e => { e.preventDefault(); battle.camera.zoom = Math.max(0.35, Math.min(2.4, battle.camera.zoom * (e.deltaY < 0 ? 1.12 : 0.89))); }, { passive: false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); battle.camera.zoom = Math.max(0.35, Math.min(2.6, battle.camera.zoom * (e.deltaY < 0 ? 1.12 : 0.89))); }, { passive: false });
     canvas.addEventListener('mousedown', e => {
       if (e.button === 0) {
         if (appState.phase === 'prep' && appState.pickingDropPoint && appState.mapId === 'gostomel' && net.role === 'host') {
@@ -2140,7 +2342,7 @@
         battle.touch.lastX = e.touches[0].clientX; battle.touch.lastY = e.touches[0].clientY;
       } else if (e.touches.length === 2) {
         const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        if (battle.touch.pinchDist > 0) battle.camera.zoom = Math.max(0.32, Math.min(2.4, battle.camera.zoom * (d / battle.touch.pinchDist)));
+        if (battle.touch.pinchDist > 0) battle.camera.zoom = Math.max(0.32, Math.min(2.6, battle.camera.zoom * (d / battle.touch.pinchDist)));
         battle.touch.pinchDist = d;
       }
     }, { passive: false });
@@ -2196,6 +2398,9 @@
         if (myEl) myEl.textContent = battle.planes.filter(p => p.team === m && p.alive).reduce((a, b) => a + (b.count || 10), 0).toLocaleString('ru-RU');
         if (opEl) opEl.textContent = battle.planes.filter(p => p.team !== m && p.alive).reduce((a, b) => a + (b.count || 10), 0).toLocaleString('ru-RU');
         return;
+      }
+      if (appState.gameMode === 'naval') {
+        document.getElementById('hud-screening').textContent = `Экран: ${Math.round(getScreeningEfficiency(m) * 100)}%`;
       }
       const myS = battle.ships.filter(s => s.team === m);
       myS.forEach(s => {
