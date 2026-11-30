@@ -136,6 +136,7 @@
     .xp-bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #58b8e8); width: 0%; transition: width 0.25s; }
 
     .lobby-top-grid { padding: 12px 16px; border-bottom: 1px solid #353e48; background: #14191f; display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+    .lobby-diff-bar { padding: 10px 16px; border-bottom: 1px solid #353e48; background: #11161c; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .lobby-main-grid { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .lobby-col-left { display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #353e48; padding-right: 16px; }
     .room-code-box {
@@ -337,6 +338,15 @@
             <option value="coruscant">Орбита Корусанта (Звёздные войны)</option>
           </select>
         </div>
+      </div>
+
+      <div class="lobby-diff-bar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <b style="color:var(--hoi-gold);">СЛОЖНОСТЬ:</b>
+          <button id="diff-easy-btn" class="hoi-btn">Лёгкий (Автозаводы + Автоплан)</button>
+          <button id="diff-hard-btn" class="hoi-btn active">Сложный (Обычный HOI4)</button>
+        </div>
+        <span id="diff-desc" style="color:var(--hoi-muted); font-size:11px;">Полный ручной контроль шаблонов, заводов и боя.</span>
       </div>
 
       <div class="lobby-main-grid">
@@ -581,6 +591,7 @@
     <div id="battle-controls-bar" class="battle-controls-bar">
       <button id="btn-select-all" class="hoi-btn">Все (A)</button>
       <button id="btn-smoke" class="hoi-btn hoi-btn-gold">Дым / Помехи (S)</button>
+      <button id="btn-autoplan" class="hoi-btn">Автоплан: ВЫКЛ</button>
       <button class="hoi-btn fmt-btn active" data-fmt="line">Линия</button>
       <button class="hoi-btn fmt-btn" data-fmt="wedge">Клин</button>
       <button class="hoi-btn fmt-btn" data-fmt="dispersed">Рассред.</button>
@@ -634,7 +645,7 @@
 
     function getLevelInfo(xp) {
       const level = Math.floor(xp / 100) + 1, intoLevel = xp % 100;
-      let rank = 'Курсант', svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#94a3b8"><path d="M12 2L4 5v6c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>';
+      let rank = 'Курсант', svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#94a3b8"><path d="M12 2L4 5v6c0 5.05 3.41 9.76 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/></svg>';
       if (level >= 8) { rank = 'Маршал / Гранд-Адмирал'; svg = '<svg width="36" height="36" viewBox="0 0 24 24" fill="#facc15"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z"/></svg>'; }
       else if (level >= 5) { rank = 'Полковник'; svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#d7b66b"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8L12 2z"/></svg>'; }
       else if (level >= 3) { rank = 'Капитан'; svg = '<svg width="34" height="34" viewBox="0 0 24 24" fill="#e2e8f0"><path d="M12 2a3 3 0 0 1 3 3v2h4l-2 4h-2v8l3 2v1H6v-1l3-2v-8H7L5 7h4V5a3 3 0 0 1 3-3z"/></svg>'; }
@@ -749,47 +760,31 @@
     const SPACE_3D_SPRITES = {};
     const LAND_3D_SPRITES = {};
     const STARS = Array.from({ length: 240 }, () => ({
-      x: Math.random() * 2600,
-      y: Math.random() * 1600,
-      r: 0.7 + Math.random() * 1.8,
-      a: 0.35 + Math.random() * 0.65
+      x: Math.random() * 2600, y: Math.random() * 1600, r: 0.7 + Math.random() * 1.8, a: 0.35 + Math.random() * 0.65
     }));
 
     function buildAll3DSprites() {
       ['FTR', 'CAS', 'NAV'].forEach(hullId => {
         [true, false].forEach(isMine => {
-          const c = document.createElement('canvas');
-          c.width = 86; c.height = 76;
-          const g = c.getContext('2d');
-          g.translate(46, 38);
-          const mainCol = isMine ? '#3b82f6' : '#dc2626';
-          const darkCol = isMine ? '#1e3a8a' : '#7f1d1d';
-          const wingTrim = isMine ? '#93c5fd' : '#fca5a5';
-
-          g.fillStyle = 'rgba(0,0,0,0.34)';
-          g.beginPath(); g.ellipse(-6, 18, 16, 7, 0, 0, Math.PI * 2); g.fill();
+          const c = document.createElement('canvas'); c.width = 86; c.height = 76;
+          const g = c.getContext('2d'); g.translate(46, 38);
+          const mainCol = isMine ? '#3b82f6' : '#dc2626', darkCol = isMine ? '#1e3a8a' : '#7f1d1d', wingTrim = isMine ? '#93c5fd' : '#fca5a5';
+          g.fillStyle = 'rgba(0,0,0,0.34)'; g.beginPath(); g.ellipse(-6, 18, 16, 7, 0, 0, Math.PI * 2); g.fill();
           g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.5;
           g.beginPath(); g.moveTo(-12, -10); g.lineTo(-40, -10); g.moveTo(-12, 10); g.lineTo(-40, 10); g.stroke();
-
           if (hullId === 'NAV') {
             g.fillStyle = darkCol; g.strokeStyle = wingTrim; g.lineWidth = 1.2;
-            g.beginPath();
-            g.moveTo(22, 0); g.lineTo(14, 4); g.lineTo(-18, 4); g.lineTo(-22, 0); g.lineTo(-18, -4); g.lineTo(14, -4); g.closePath();
-            g.fill(); g.stroke();
-            g.fillStyle = mainCol;
-            g.fillRect(-4, -26, 10, 52); g.strokeRect(-4, -26, 10, 52);
+            g.beginPath(); g.moveTo(22, 0); g.lineTo(14, 4); g.lineTo(-18, 4); g.lineTo(-22, 0); g.lineTo(-18, -4); g.lineTo(14, -4); g.closePath(); g.fill(); g.stroke();
+            g.fillStyle = mainCol; g.fillRect(-4, -26, 10, 52); g.strokeRect(-4, -26, 10, 52);
             [-18, -10, 10, 18].forEach(wy => { g.fillStyle = '#111827'; g.fillRect(4, wy - 2, 5, 4); });
             g.fillStyle = mainCol; g.fillRect(-20, -10, 5, 20);
           } else if (hullId === 'CAS') {
             g.fillStyle = darkCol; g.strokeStyle = wingTrim; g.lineWidth = 1.2;
-            g.beginPath();
-            g.moveTo(18, 0); g.lineTo(6, 3); g.lineTo(-14, 2.5); g.lineTo(-16, 0); g.lineTo(-14, -2.5); g.lineTo(6, -3); g.closePath();
-            g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(18, 0); g.lineTo(6, 3); g.lineTo(-14, 2.5); g.lineTo(-16, 0); g.lineTo(-14, -2.5); g.lineTo(6, -3); g.closePath(); g.fill(); g.stroke();
             g.fillStyle = mainCol;
             g.beginPath(); g.moveTo(6, -2); g.lineTo(-2, -19); g.lineTo(-8, -17); g.lineTo(-4, -2); g.closePath(); g.fill(); g.stroke();
             g.beginPath(); g.moveTo(6, 2); g.lineTo(-2, 19); g.lineTo(-8, 17); g.lineTo(-4, 2); g.closePath(); g.fill(); g.stroke();
-            g.fillRect(-15, -7, 4, 14);
-            g.fillStyle = '#bae6fd'; g.fillRect(2, -1.8, 7, 3.6);
+            g.fillRect(-15, -7, 4, 14); g.fillStyle = '#bae6fd'; g.fillRect(2, -1.8, 7, 3.6);
           } else {
             g.fillStyle = mainCol; g.strokeStyle = wingTrim; g.lineWidth = 1.2;
             g.beginPath(); g.moveTo(17, 0); g.lineTo(5, 2.5); g.lineTo(-14, 2); g.lineTo(-16, 0); g.lineTo(-14, -2); g.lineTo(5, -2.5); g.closePath(); g.fill(); g.stroke();
@@ -804,115 +799,69 @@
 
       Object.values(NAVAL_HULLS).forEach(h => {
         [true, false].forEach(isMine => {
-          const c = document.createElement('canvas');
-          c.width = 160; c.height = 76;
-          const g = c.getContext('2d');
-          g.translate(80, 38);
+          const c = document.createElement('canvas'); c.width = 160; c.height = 76;
+          const g = c.getContext('2d'); g.translate(80, 38);
           const L = h.length * 1.45, W = h.width * 1.45;
-          const hullCol = isMine ? '#2f5b82' : '#782e2e';
-          const deckCol = isMine ? '#6e5c45' : '#634d44';
-          const superCol = isMine ? '#93c5fd' : '#fca5a5';
-          const steelCol = '#cbd5e1';
-
+          const hullCol = isMine ? '#2f5b82' : '#782e2e', deckCol = isMine ? '#6e5c45' : '#634d44', superCol = isMine ? '#93c5fd' : '#fca5a5';
           g.fillStyle = 'rgba(0,0,0,0.45)';
-          g.beginPath();
-          g.moveTo(L*0.58 + 3, 4); g.quadraticCurveTo(L*0.2 + 3, W*0.55 + 4, -L*0.5 + 3, W*0.42 + 4);
-          g.lineTo(-L*0.5 + 3, -W*0.42 + 4); g.quadraticCurveTo(L*0.2 + 3, -W*0.55 + 4, L*0.58 + 3, 4);
-          g.closePath(); g.fill();
-
+          g.beginPath(); g.moveTo(L*0.58+3, 4); g.quadraticCurveTo(L*0.2+3, W*0.55+4, -L*0.5+3, W*0.42+4);
+          g.lineTo(-L*0.5+3, -W*0.42+4); g.quadraticCurveTo(L*0.2+3, -W*0.55+4, L*0.58+3, 4); g.closePath(); g.fill();
           g.fillStyle = hullCol; g.strokeStyle = superCol; g.lineWidth = 1.4;
-          g.beginPath();
-          g.moveTo(L*0.56, 0); g.quadraticCurveTo(L*0.2, W*0.52, -L*0.5, W*0.4);
-          g.lineTo(-L*0.52, 0); g.lineTo(-L*0.5, -W*0.4); g.quadraticCurveTo(L*0.2, -W*0.52, L*0.56, 0);
-          g.closePath(); g.fill(); g.stroke();
-
+          g.beginPath(); g.moveTo(L*0.56, 0); g.quadraticCurveTo(L*0.2, W*0.52, -L*0.5, W*0.4);
+          g.lineTo(-L*0.52, 0); g.lineTo(-L*0.5, -W*0.4); g.quadraticCurveTo(L*0.2, -W*0.52, L*0.56, 0); g.closePath(); g.fill(); g.stroke();
           g.fillStyle = deckCol;
-          g.beginPath();
-          g.moveTo(L*0.48, 0); g.quadraticCurveTo(L*0.18, W*0.38, -L*0.44, W*0.3);
-          g.lineTo(-L*0.44, -W*0.3); g.quadraticCurveTo(L*0.18, -W*0.38, L*0.48, 0);
-          g.closePath(); g.fill();
-
+          g.beginPath(); g.moveTo(L*0.48, 0); g.quadraticCurveTo(L*0.18, W*0.38, -L*0.44, W*0.3);
+          g.lineTo(-L*0.44, -W*0.3); g.quadraticCurveTo(L*0.18, -W*0.38, L*0.48, 0); g.closePath(); g.fill();
           g.fillStyle = '#334155'; g.fillRect(-L*0.22, -W*0.22 - 2, L*0.36, W*0.44);
-          g.fillStyle = steelCol; g.fillRect(L*0.02, -W*0.15 - 4, L*0.14, W*0.3);
+          g.fillStyle = '#cbd5e1'; g.fillRect(L*0.02, -W*0.15 - 4, L*0.14, W*0.3);
           SHIP_3D_SPRITES[`${h.id}_${isMine}`] = c;
         });
       });
 
       Object.values(SPACE_HULLS).forEach(h => {
         [true, false].forEach(isMine => {
-          const c = document.createElement('canvas');
-          c.width = 180; c.height = 100;
-          const g = c.getContext('2d');
-          g.translate(90, 50);
+          const c = document.createElement('canvas'); c.width = 180; c.height = 100;
+          const g = c.getContext('2d'); g.translate(90, 50);
           const L = h.length * 1.45, W = h.width * 1.45;
-          const baseCol = isMine ? '#475569' : '#3f2e36';
-          const trimCol = isMine ? '#38bdf8' : '#f87171';
-          const engineGlow = isMine ? '#38bdf8' : '#fb923c';
-
+          const baseCol = isMine ? '#475569' : '#3f2e36', trimCol = isMine ? '#38bdf8' : '#f87171', engineGlow = isMine ? '#38bdf8' : '#fb923c';
           g.fillStyle = 'rgba(0,0,0,0.5)';
           g.beginPath(); g.moveTo(L*0.55+4, 5); g.lineTo(-L*0.45+4, W*0.52+5); g.lineTo(-L*0.48+4, -W*0.52+5); g.closePath(); g.fill();
-
           if (h.id === 'ISD' || h.id === 'VEN') {
             g.fillStyle = baseCol; g.strokeStyle = trimCol; g.lineWidth = 1.5;
-            g.beginPath();
-            g.moveTo(L*0.56, 0); g.lineTo(-L*0.45, W*0.5); g.lineTo(-L*0.38, 0); g.lineTo(-L*0.45, -W*0.5); g.closePath();
-            g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(L*0.56, 0); g.lineTo(-L*0.45, W*0.5); g.lineTo(-L*0.38, 0); g.lineTo(-L*0.45, -W*0.5); g.closePath(); g.fill(); g.stroke();
             g.fillStyle = isMine ? '#64748b' : '#573b44';
-            g.beginPath();
-            g.moveTo(L*0.35, 0); g.lineTo(-L*0.36, W*0.26); g.lineTo(-L*0.36, -W*0.26); g.closePath();
-            g.fill();
-            g.fillStyle = '#cbd5e1';
-            g.fillRect(-L*0.32, -W*0.12, L*0.22, W*0.24);
-            g.fillStyle = trimCol;
-            g.fillRect(-L*0.26, -W*0.18, 5, W*0.36);
-            if (h.id === 'VEN') {
-              g.fillStyle = isMine ? '#ef4444' : '#991b1b';
-              g.fillRect(-L*0.1, -3, L*0.55, 6);
-            }
+            g.beginPath(); g.moveTo(L*0.35, 0); g.lineTo(-L*0.36, W*0.26); g.lineTo(-L*0.36, -W*0.26); g.closePath(); g.fill();
+            g.fillStyle = '#cbd5e1'; g.fillRect(-L*0.32, -W*0.12, L*0.22, W*0.24);
+            g.fillStyle = trimCol; g.fillRect(-L*0.26, -W*0.18, 5, W*0.36);
+            if (h.id === 'VEN') { g.fillStyle = isMine ? '#ef4444' : '#991b1b'; g.fillRect(-L*0.1, -3, L*0.55, 6); }
           } else {
             g.fillStyle = baseCol; g.strokeStyle = trimCol; g.lineWidth = 1.4;
-            g.fillRect(-L*0.4, -W*0.2, L*0.8, W*0.4);
-            g.strokeRect(-L*0.4, -W*0.2, L*0.8, W*0.4);
-            g.fillStyle = '#cbd5e1';
-            g.fillRect(L*0.2, -W*0.35, L*0.25, W*0.7);
-            g.strokeRect(L*0.2, -W*0.35, L*0.25, W*0.7);
+            g.fillRect(-L*0.4, -W*0.2, L*0.8, W*0.4); g.strokeRect(-L*0.4, -W*0.2, L*0.8, W*0.4);
+            g.fillStyle = '#cbd5e1'; g.fillRect(L*0.2, -W*0.35, L*0.25, W*0.7); g.strokeRect(L*0.2, -W*0.35, L*0.25, W*0.7);
           }
-
-          [-W*0.22, 0, W*0.22].forEach(ey => {
-            g.fillStyle = engineGlow;
-            g.beginPath(); g.arc(-L*0.46, ey, h.id === 'ISD' ? 4.5 : 3, 0, Math.PI*2); g.fill();
-          });
-
+          [-W*0.22, 0, W*0.22].forEach(ey => { g.fillStyle = engineGlow; g.beginPath(); g.arc(-L*0.46, ey, h.id === 'ISD' ? 4.5 : 3, 0, Math.PI*2); g.fill(); });
           SPACE_3D_SPRITES[`${h.id}_${isMine}`] = c;
         });
       });
 
       ['ARM', 'INF', 'VDV'].forEach(hullId => {
         [true, false].forEach(isMine => {
-          const c = document.createElement('canvas');
-          c.width = 76; c.height = 68;
-          const g = c.getContext('2d');
-          g.translate(38, 34);
-          const col = isMine ? '#2563eb' : '#b91c1c';
-          const light = isMine ? '#60a5fa' : '#f87171';
-
+          const c = document.createElement('canvas'); c.width = 76; c.height = 68;
+          const g = c.getContext('2d'); g.translate(38, 34);
+          const col = isMine ? '#2563eb' : '#b91c1c', light = isMine ? '#60a5fa' : '#f87171';
           if (hullId === 'ARM') {
             g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(-15, -10 + 4, 32, 22);
             g.fillStyle = '#111827'; g.fillRect(-16, -12, 32, 5); g.fillRect(-16, 7, 32, 5);
             g.fillStyle = col; g.strokeStyle = light; g.lineWidth = 1.2;
             g.fillRect(-14, -9, 28, 18); g.strokeRect(-14, -9, 28, 18);
             g.fillStyle = light; g.beginPath(); g.arc(0, -2, 7.5, 0, Math.PI*2); g.fill(); g.stroke();
-            g.strokeStyle = '#e2e8f0'; g.lineWidth = 2.6;
-            g.beginPath(); g.moveTo(6, -2); g.lineTo(24, -2); g.stroke();
+            g.strokeStyle = '#e2e8f0'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(6, -2); g.lineTo(24, -2); g.stroke();
           } else {
-            const positions = [[-8, -7], [7, -4], [-4, 8]];
-            positions.forEach(([sx, sy]) => {
+            [[-8, -7], [7, -4], [-4, 8]].forEach(([sx, sy]) => {
               g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(sx + 2, sy + 5, 5, 3, 0, 0, Math.PI*2); g.fill();
               g.fillStyle = col; g.fillRect(sx - 4, sy - 3, 8, 6);
-              g.strokeStyle = '#cbd5e1'; g.lineWidth = 1.6;
-              g.beginPath(); g.moveTo(sx + 2, sy); g.lineTo(sx + 11, sy - 2); g.stroke();
-              g.fillStyle = hullId === 'VDV' ? '#38bdf8' : light;
-              g.beginPath(); g.arc(sx, sy - 2, 3.8, 0, Math.PI*2); g.fill();
+              g.strokeStyle = '#cbd5e1'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx + 2, sy); g.lineTo(sx + 11, sy - 2); g.stroke();
+              g.fillStyle = hullId === 'VDV' ? '#38bdf8' : light; g.beginPath(); g.arc(sx, sy - 2, 3.8, 0, Math.PI*2); g.fill();
             });
           }
           LAND_3D_SPRITES[`${hullId}_${isMine}`] = c;
@@ -999,7 +948,7 @@
 
     const net = { firebaseReady: false, db: null, mode: 'demo', role: 'host', roomCode: null, lastSyncAt: 0 };
     const appState = {
-      gameMode: 'naval', mapId: 'atlantic', phase: 'lobby',
+      gameMode: 'naval', mapId: 'atlantic', difficulty: 'hard', phase: 'lobby',
       ic: 15000, xp: 150, fuel: 100, manpower: 50000, rifles: 3000,
       rifleFactories: 5, totalDockyards: 10, prepTimeLeft: 180,
       intelLevel: 15, autoExercise: false, playerReady: false, opponentReady: false,
@@ -1011,6 +960,17 @@
       researched: new Set(), oppResearched: new Set(),
       templates: [], airTemplates: [], production: {}, airProduction: {}, fleet: [], airFleet: [], enemyIntelFleet: [], _secAcc: 0
     };
+
+    function setDifficulty(diff) {
+      appState.difficulty = diff;
+      document.getElementById('diff-easy-btn').classList.toggle('active', diff === 'easy');
+      document.getElementById('diff-hard-btn').classList.toggle('active', diff === 'hard');
+      document.getElementById('diff-desc').textContent = diff === 'easy'
+        ? 'Готовые шаблоны, заводы уже крутятся сами + кнопка Автоплана в бою (можно управлять и вручную).'
+        : 'Полный ручной контроль шаблонов, заводов и боя.';
+    }
+    document.getElementById('diff-easy-btn').addEventListener('click', () => setDifficulty('easy'));
+    document.getElementById('diff-hard-btn').addEventListener('click', () => setDifficulty('hard'));
 
     const MONTHS_RU = ['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
     function updateHoiClock(dt) {
@@ -1088,8 +1048,44 @@
         computeAirTemplate('CAS', { a0: 'bombs', a1: 'air_eng' }, isSw ? 'TIE-Штурмовик' : 'Штурмовик «Грач»'),
         computeAirTemplate('NAV', { a0: 'air_torp', a1: 'air_eng' }, isSw ? 'Y-Wing (Бомбер)' : 'Бомбардировщик «Ту-2»')
       ];
-      appState.templates.forEach(t => { appState.production[t.id] = { dockyards: 0, progress: 0, queue: 0 }; });
-      appState.airTemplates.forEach(a => { appState.airProduction[a.id] = { factories: appState.gameMode === 'air' && a.hullId === 'FTR' ? 4 : 0, progress: 0 }; });
+
+      const isEasy = appState.difficulty === 'easy';
+      appState.templates.forEach((t, idx) => {
+        if (isEasy && appState.gameMode === 'land') {
+          appState.production[t.id] = { dockyards: 0, progress: 0, queue: idx === 0 ? 2 : 1 };
+        } else if (isEasy) {
+          appState.production[t.id] = { dockyards: idx === 0 ? 3 : (idx === 1 ? 2 : 2), progress: 0, queue: 0 };
+        } else {
+          appState.production[t.id] = { dockyards: 0, progress: 0, queue: 0 };
+        }
+      });
+
+      appState.airTemplates.forEach((a, idx) => {
+        let facs = 0;
+        if (isEasy) {
+          if (appState.gameMode === 'air') facs = idx === 0 ? 6 : 2;
+          else if (appState.gameMode === 'land') facs = idx === 0 ? 3 : (idx === 1 ? 2 : 0);
+          else facs = idx === 0 ? 2 : (idx === 2 ? 1 : 0);
+        } else if (appState.gameMode === 'air' && a.hullId === 'FTR') {
+          facs = 4;
+        }
+        appState.airProduction[a.id] = { factories: facs, progress: 0 };
+      });
+
+      if (isEasy) {
+        if (appState.gameMode === 'land') {
+          appState.rifleFactories = 5;
+          [0, 0, 2].forEach(ti => { const b = JSON.parse(JSON.stringify(appState.templates[ti])); b.tplId = appState.templates[ti].id; appState.fleet.push(b); });
+          addAirBatchToFleet(appState.airTemplates[0], 100);
+          addAirBatchToFleet(appState.airTemplates[1], 50);
+        } else if (appState.gameMode === 'air') {
+          addAirBatchToFleet(appState.airTemplates[0], 150);
+          addAirBatchToFleet(appState.airTemplates[1], 50);
+        } else {
+          [0, 0, 1].forEach(ti => { const b = JSON.parse(JSON.stringify(appState.templates[ti])); b.tplId = appState.templates[ti].id; appState.fleet.push(b); });
+          addAirBatchToFleet(appState.airTemplates[0], 100);
+        }
+      }
     }
 
     function initFirebase() {
@@ -1125,7 +1121,7 @@
       net.mode = 'online'; net.role = 'host'; net.roomCode = code;
       document.getElementById('created-room-code').textContent = code; document.getElementById('created-room-wrap').style.display = 'flex';
       const roomRef = net.db.ref('rooms/' + code);
-      await roomRef.set({ createdAt: Date.now(), status: 'waiting', gameMode: appState.gameMode, mapId: appState.mapId, hostReady: false, guestReady: false });
+      await roomRef.set({ createdAt: Date.now(), status: 'waiting', gameMode: appState.gameMode, mapId: appState.mapId, difficulty: appState.difficulty, hostReady: false, guestReady: false });
       roomRef.child('status').on('value', s => { if (s.val() === 'prep' && appState.phase === 'lobby') startCampaignMap(); });
     });
     document.getElementById('btn-join-room').addEventListener('click', async () => {
@@ -1134,6 +1130,7 @@
       const roomRef = net.db.ref('rooms/' + code); const snap = await roomRef.once('value');
       if (!snap.exists()) { alert('Комната не найдена.'); return; }
       const data = snap.val(); appState.gameMode = data.gameMode || 'naval'; appState.mapId = data.mapId || 'atlantic';
+      setDifficulty(data.difficulty || 'hard');
       net.mode = 'online'; net.role = 'guest'; net.roomCode = code;
       await roomRef.update({ status: 'prep' }); startCampaignMap();
     });
@@ -1174,10 +1171,11 @@
       running: false, ships: [], planes: [], projectiles: [], torpedoes: [], smokes: [],
       funnelSmoke: [], wakes: [], splashes: [], explosions: [], floatingTexts: [], parachutes: [],
       selectedIds: new Set(), formation: 'line', tactic: 'keep_range', oppTactic: 'keep_range',
+      autoPlan: false, oppAutoPlan: false,
       camera: { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 0.72 },
       keys: {}, mouse: { x: 0, y: 0, downL: false, downR: false, dragStart: null, rDragStart: null, isPanning: false },
       touch: { active: false, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false, pinchDist: 0 },
-      lastTime: 0, aiTimer: 0, tickParity: 0
+      lastTime: 0, aiTimer: 0, autoPlanTimer: 0, tickParity: 0
     };
 
     function resetMatchState() {
@@ -1190,9 +1188,17 @@
       appState.production = {}; appState.airProduction = {}; appState.pickingDropPoint = false;
       appState.dropPoint = { x: 1320, y: 720 }; appState.researched = new Set(); appState.oppResearched = new Set();
       appState.gameSpeed = 1; appState.hoiHour = 12; appState.hoiDay = 1; appState.hoiMonthIdx = 8;
+      battle.autoPlan = appState.difficulty === 'easy';
+      battle.oppAutoPlan = appState.difficulty === 'easy';
       document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('active', b.dataset.spd === '1'));
       document.getElementById('btn-auto-exercise').textContent = 'Авто: ВЫКЛ';
       document.getElementById('exercise-log').innerHTML = ''; document.getElementById('hud-bottom').innerHTML = '';
+    }
+
+    function updateAutoPlanBtnUI() {
+      const btn = document.getElementById('btn-autoplan');
+      btn.textContent = 'Автоплан: ' + (battle.autoPlan ? 'ВКЛ' : 'ВЫКЛ');
+      btn.classList.toggle('active', battle.autoPlan);
     }
 
     function buildAIFleet() {
@@ -1260,7 +1266,7 @@
       document.getElementById('outliner-title').textContent = isAirOnly ? 'ВВС (Эскадрильи)' : (isLand ? 'Дивизии и Авиация' : (isSpace ? 'Звёздный флот' : 'Флот и Авиация'));
       document.getElementById('deploy-hdr-txt').textContent = isLand ? 'ОБУЧЕНИЕ И РАЗВЁРТЫВАНИЕ ДИВИЗИЙ' : (isSpace ? 'ОРБИТАЛЬНЫЕ ВЕРФИ (КОСМОФЛОТ)' : 'ВЕРФИ И ПОСТРОЙКА КОРАБЛЕЙ');
       document.getElementById('air-prod-hdr').textContent = isSpace ? 'АНГАРЫ ИСТРЕБИТЕЛЕЙ (+50 МАШИН ЗА ЦИКЛ)' : 'АВИАЗАВОДЫ (ВЫПУСК ПО +50 САМОЛЁТОВ ЗА ЦИКЛ)';
-      document.getElementById('prep-opponent-status').textContent = 'Подготовка';
+      document.getElementById('prep-opponent-status').textContent = appState.difficulty === 'easy' ? 'Лёгкий режим' : 'Подготовка';
 
       const canPickDrop = appState.mapId === 'gostomel';
       const dropBtn = document.getElementById('btn-pick-drop');
@@ -1808,6 +1814,7 @@
       document.getElementById('battle-controls-bar').style.display = appState.gameMode === 'air' ? 'none' : 'flex';
       document.getElementById('hud-screening').style.display = (appState.gameMode === 'naval' || appState.gameMode === 'space') ? 'inline-block' : 'none';
       document.getElementById('hud-bottom').style.display = 'flex';
+      updateAutoPlanBtnUI();
 
       let allyT = appState.fleet, enemyT = [], allyAir = appState.airFleet, enemyAir = [];
       let myDrop = appState.mapId === 'gostomel' ? appState.dropPoint : null;
@@ -1856,6 +1863,7 @@
         const ord = s.val();
         if (ord) {
           if (ord.type === 'tactic') battle.oppTactic = ord.tactic || 'keep_range';
+          else if (ord.type === 'autoplan') battle.oppAutoPlan = !!ord.enabled;
           else applyOrderToShips(ord);
         }
         s.ref.remove();
@@ -1929,12 +1937,12 @@
       return cap === 0 ? 1 : Math.min(1, scr / (cap * 2.5));
     }
 
-    function runSmartAI() {
-      const aiUnits = battle.ships.filter(s => s.team === 'enemy' && s.alive);
-      const playerUnits = battle.ships.filter(s => s.team === 'ally' && s.alive).sort((a, b) => a.hp - b.hp);
-      if (!aiUnits.length || !playerUnits.length) return;
-      aiUnits.forEach(s => {
-        s.focusId = playerUnits[0].id;
+    function runAutoPlanForTeam(team) {
+      const myUnits = battle.ships.filter(s => s.team === team && s.alive);
+      const opUnits = battle.ships.filter(s => s.team !== team && s.alive).sort((a, b) => a.hp - b.hp);
+      if (!myUnits.length || !opUnits.length) return;
+      myUnits.forEach(s => {
+        if (!s.focusId || !opUnits.some(e => e.id === s.focusId)) s.focusId = opUnits[0].id;
         if ((appState.gameMode === 'naval' || appState.gameMode === 'space') && s.hp < s.maxHp * 0.65 && s.smokeCd <= 0) {
           s.smokeCd = 22;
           battle.smokes.push({ x: s.x, y: s.y, r: 105, life: 11 });
@@ -1970,9 +1978,16 @@
         });
         return;
       }
+
       if (net.mode === 'demo') {
         battle.aiTimer -= effDt;
-        if (battle.aiTimer <= 0) { battle.aiTimer = 1.6; runSmartAI(); }
+        if (battle.aiTimer <= 0) { battle.aiTimer = 1.6; runAutoPlanForTeam('enemy'); }
+      }
+      battle.autoPlanTimer -= effDt;
+      if (battle.autoPlanTimer <= 0) {
+        battle.autoPlanTimer = 1.4;
+        if (battle.autoPlan) runAutoPlanForTeam(myTeamId());
+        if (net.mode === 'online' && battle.oppAutoPlan) runAutoPlanForTeam('guest');
       }
 
       battle.tickParity = 1 - battle.tickParity;
@@ -2571,6 +2586,13 @@
     function triggerSmokeAbility() { if (!battle.selectedIds.size) selectAllShips(); sendOrApplyOrder({ type: 'smoke', ids: [...battle.selectedIds] }); }
     document.getElementById('btn-select-all').addEventListener('click', selectAllShips);
     document.getElementById('btn-smoke').addEventListener('click', triggerSmokeAbility);
+    document.getElementById('btn-autoplan').addEventListener('click', () => {
+      battle.autoPlan = !battle.autoPlan;
+      updateAutoPlanBtnUI();
+      if (net.mode === 'online' && net.role === 'guest' && net.db) {
+        net.db.ref(`rooms/${net.roomCode}/guestOrders`).push({ type: 'autoplan', enabled: battle.autoPlan });
+      }
+    });
     document.querySelectorAll('.fmt-btn').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.fmt-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); battle.formation = b.dataset.fmt; }));
     document.querySelectorAll('.tac-btn').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('.tac-btn').forEach(x => x.classList.remove('active'));
